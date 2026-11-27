@@ -81,8 +81,6 @@ const diffMeter = (n) => {
 //statuses of moves in current goals
 const statusValue = (value) =>
   (store.STATUSES.find((s) => s.value === value) ?? store.STATUSES[0]).value;
-const statusLabel = (value) =>
-  (store.STATUSES.find((s) => s.value === statusValue(value)) ?? store.STATUSES[0]).label;
 
 /* `headingId` names a visible label beside the control - the move's own page says *Current goal* next
  * to it - and takes over as the accessible name when it is given, since that is what the dancer can
@@ -98,13 +96,11 @@ const statusSelect = (move, headingId = '') => html`
     </select>
   </label>`;
 
-function wireStatusSelects(moves) {
+function wireStatusSelects() {
   $$('[data-status]').forEach((sel) => sel.addEventListener('change', () => attempt(async () => {
-    const move = moves.find((m) => m.id === sel.dataset.status);
-    await store.setStatus(sel.dataset.status, sel.value);
-    const label = (store.STATUSES.find((s) => s.value === sel.value) ?? {}).label ?? '';
-    toast(move ? `${move.name} is now ${label.toLowerCase()}.` : 'Status saved.');
-    await route({ keepScroll: true });
+    /* Redrawn either way, so a status that failed to save is not left showing as if it had. */
+    try { await store.setStatus(sel.dataset.status, sel.value); }
+    finally { await route({ keepScroll: true }); }
   })));
 }
 
@@ -208,6 +204,10 @@ const dictIcon = html`<svg viewBox="0 0 24 24" width="22" height="22" fill="none
   <path d="M5.5 8.2c1.8 0 3.3.3 4.5.8M5.5 11c1.8 0 3.3.3 4.5.8M5.5 13.8c1.8 0 3.3.3 4.5.8"/>
   <path d="M14 9c1.2-.5 2.7-.8 4.5-.8M14 11.8c1.2-.5 2.7-.8 4.5-.8"/>
   <path d="M15.5 4.9v5.6l1.25-1 1.25 1V4.6"/></svg>`;
+/* An arrow leaving its box: "open this in My moves", beside a trick's name. */
+const arrowOutIcon = html`<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor"
+  stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg>`;
 const calendarIcon = html`<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
   stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
   <rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>`;
@@ -258,7 +258,7 @@ function avatarOf(user, cls = '') {
     aria-hidden="true">${name.trim().charAt(0).toUpperCase() || '?'}</span>`;
 }
 
-const LOGGERS_SHOWN = 3;
+const LOGGERS_SHOWN = 5;
 function loggerRow(users) {
   if (!users.length) return '';
   const shown = users.slice(0, LOGGERS_SHOWN);
@@ -267,7 +267,10 @@ function loggerRow(users) {
     <span class="sr-only">Logged by ${plural(users.length, 'dancer')}</span>
     ${shown.map((u) => html`<a class="logger" href="#/user/${u.id}" title="${u.username}"
       aria-label="${u.username}">${avatarOf(u, 'avatar-xs')}</a>`)}
-    ${extra ? html`<span class="logger-more">+${extra}</span>` : ''}
+    ${extra ? html`<span class="logger-more" tabindex="0" aria-label="${plural(extra, 'more dancer')}">+${extra}
+      <span class="logger-more-panel"><span class="logger-more-box">${users.slice(LOGGERS_SHOWN).map((u) => html`
+        <a class="logger-more-item" href="#/user/${u.id}">${avatarOf(u, 'avatar-xs')}<span>${u.username}</span></a>`)}</span></span>
+    </span>` : ''}
   </span>`;
 }
 
@@ -360,12 +363,16 @@ function wireFollowActions(refresh) {
 /* One move in a list: its name and how hard it is (and whose it is, in a list that gathers several
  * dancers' moves). Where a move has got to is left to Current goals, the one list that is about
  * progress, and the dictionary link is left to the move's own page. */
-const moveCard = (m, names = new Map(), owner = '') => {
+/* With `colls`, the card also names the collections the move is in, as small tags after its level -
+ * on My moves, where the collections are yours and the question is where a move has been filed. */
+const moveCard = (m, names = new Map(), owner = '', { colls = false } = {}) => {
   const sub = [owner, store.difficultyLabel(levelOf(m.difficulty))].filter(Boolean).join(' · ');
+  const inColls = colls ? m.categoryIds.filter((id) => names.has(id)).map((id) => names.get(id)) : [];
   return html`<a class="move-row" href="#/move/${m.id}">
     <span class="move-row-main">
       <span class="move-row-name"><span class="move-row-title">${m.name}</span></span>
-      <span class="move-row-sub">${sub}</span>
+      <span class="move-row-sub">${sub}${inColls.length ? html`<span class="move-row-colls">${inColls.map((n) =>
+        html`<span class="move-row-coll">${n}</span>`)}</span>` : ''}</span>
     </span>
     <span class="move-row-chev" aria-hidden="true">${chevronIcon}</span>
   </a>`;
@@ -416,7 +423,7 @@ function renderNav(section) {
     /* The count is in the accessible name too, since the pill itself is hidden from a screen reader
      * in favour of this sentence. */
     const named = waiting ? raw(String(html`aria-label="${name}, ${plural(pending, 'suggestion')} waiting for review"`)) : '';
-    const tip = key === 'home' ? raw('title="Home"') : '';
+    const tip = key === 'home' || key === 'account' ? raw(`title="${name}"`) : '';
     return String(html`<a data-nav="${key}" href="${href}" ${here} ${named} ${tip}><span class="nav-ico">${icon}</span><span class="nav-label">${name}</span>${pill}</a>`);
   };
   nav.innerHTML = items.map(link).join('');
@@ -685,8 +692,9 @@ let goaldictionaryQuery = '';
  * The two are tabs across the top of the panel rather than a rail down its side: a column made the
  * box as tall as the longest way in and squeezed the list beside it into a narrow strip, and the two
  * are a choice between equals, which is what a row of equal tabs says. */
+let goalMoveQuery = '';
 const GOAL_SOURCES = [
-  { value: 'move', label: 'My Moves' },
+  { value: 'move', label: 'My moves' },
   { value: 'dictionary', label: 'Dictionary' },
 ];
 
@@ -698,15 +706,6 @@ const GOAL_SOURCES = [
  * line and there is room to say it. A + is not a word a screen reader can say, so the button carries
  * its own label, naming the list it adds to. */
 const addLabel = (target) => `Add to ${target.isDefault ? 'current goals' : `“${target.name}”`}`;
-/* Only the + carries a label. A button that already says what it does is its own name, and voice
- * control repeats the words a dancer can see, so naming the collection there instead would leave the
- * two disagreeing. */
-const addLabelAttrs = (target) => (target.isDefault
-  ? raw(`aria-label="${esc(addLabel(target))}" title="${esc(addLabel(target))}"`)
-  : '');
-/* The answer on a row that is already in the list. One phrase for both tabs - the stylesheet draws it
- * as an answer rather than a dead button, so the words only have to say where the move already is. */
-const inListWord = (target) => (target.isDefault ? 'In Current Goals' : 'Already in');
 
 async function loadAddPanel(moves, target) {
   return {
@@ -721,62 +720,53 @@ async function loadAddPanel(moves, target) {
  * the names a dancer is scanning for. Array#sort is stable, so each group keeps its own order. */
 const alreadyLast = (rows, isAlready) => [...rows].sort((a, b) => Number(isAlready(a)) - Number(isAlready(b)));
 
-function addPanelHtml(target, moves) {
-  const verb = target.isDefault ? plusIcon : 'Add Moves';
-  /* My Moves shows every move, not only the ones that could still be added. A list that hides what is
-   * already in the collection answers "can I add this?" by omission, so a dancer hunting for a move
-   * they are sure they logged finds nothing and assumes it is gone. Shown and disabled instead: the
-   * row says where it already is, which is the answer to the question they actually had. */
-  /* The empty case is the one that needs this most: the panel that says "you have not logged a move
-   * yet" now offers the thing that fixes it, instead of sending you to another tab to find the +. */
-  const newMove = html`<a class="btn" href="#/move/new?cat=${target.id}">+ New move</a>`;
+/* One row in the add sheet: the name with one grey line under it, and on the right either a round +
+ * or, once it is in the list, a quiet "Added". The row itself does nothing - picking is the +. */
+const pickRow = ({ name, sub = '', alias = '', added, addAttrs, addedWord }) => html`<li class="pick-row${added ? ' is-added' : ''}">
+  <span class="pick-text">
+    <span class="pick-name">${name}</span>
+    ${sub || alias ? html`<span class="pick-sub">${[alias ? `also called “${alias}”` : '', sub].filter(Boolean).join(' · ')}</span>` : ''}
+  </span>
+  ${added
+    ? html`<span class="pick-added">${checkIcon}<span>${addedWord}</span></span>`
+    : html`<button type="button" class="pick-add" ${addAttrs}>${plusIcon}</button>`}
+</li>`;
 
-  const sourcePanel = () => {
-    if (goalSource === 'dictionary') {
-      return html`<section class="goal-source-block">
-        <input type="search" id="goal-dictionary-q" placeholder="Search the dictionary"
-          aria-label="Search the dictionary" value="${goaldictionaryQuery}">
-        <div class="stack grouped" id="goal-dictionary-list"></div>
-      </section>`;
-    }
-    if (!moves.length) {
-      return html`<section class="goal-source-block">
-        ${newMove}
-        <p style="text-align: center;" class="muted">No Moves Yet</p>
-      </section>`;
-    }
-    return html`<section class="goal-source-block">
-      ${newMove}
-      <div class="stack grouped" id="goal-move-list">
-        ${alreadyLast(moves, (m) => m.categoryIds.includes(target.id)).map((m) => {
-          const already = m.categoryIds.includes(target.id);
-          /* Each row is left as markup, not turned into a string: stringified here it would be escaped
-           * by the outer template and every dancer would see the HTML of a card instead of the card. */
-          return html`<div class="card${already ? ' disabled' : ''}">${trickPreview({
-            href: `#/move/${m.id}`,
-            name: m.name,
-            difficulty: m.difficulty,
-            actions: already
-              ? html`<button type="button" class="btn small" disabled>${inListWord(target)}</button>`
-              : html`<button type="button" class="btn small primary" data-goal-move="${m.id}"
-                  ${addLabelAttrs(target)}>${verb}</button>`,
-          })}</div>`;
-        })}
-      </div>
-    </section>`;
-  };
+function addPanelHtml(target, moves, title) {
+  const addedWord = target.isDefault ? 'Added' : 'In collection';
+  const label = raw(`aria-label="${esc(addLabel(target))}" title="${esc(addLabel(target))}"`);
+  const onMoves = goalSource !== 'dictionary';
+  const rows = onMoves ? alreadyLast(moves, (m) => m.categoryIds.includes(target.id)).map((m) => pickRow({
+    name: m.name,
+    sub: store.difficultyLabel(levelOf(m.difficulty)),
+    added: m.categoryIds.includes(target.id),
+    addAttrs: raw(`data-goal-move="${esc(m.id)}" ${String(label)}`),
+    addedWord,
+  })) : [];
 
   return html`
-    <div class="goal-add" id="goal-add">
-      <button type="button" class="panel-x" id="goal-add-x"
-        aria-label="Close the add-a-goal panel" title="Close">${crossIcon}</button>
-      <div class="goal-add-grid">
-        <div class="goal-sources" role="group" aria-label="Where the move comes from">
-          ${GOAL_SOURCES.map((s) => html`
-            <button type="button" class="goal-source-btn" data-goal-source="${s.value}"
-              aria-pressed="${goalSource === s.value}">${s.label}</button>`)}
-        </div>
-        ${sourcePanel()}
+    <div class="pick-sheet" id="goal-add">
+      <div class="sheet-head">
+        <h2 id="goal-dialog-title">${title}</h2>
+        <button type="button" class="sheet-x" id="goal-add-x" aria-label="Close" title="Close">${crossIcon}</button>
+      </div>
+      <div class="pick-switch" role="group" aria-label="Where the move comes from">
+        ${GOAL_SOURCES.map((src) => html`
+          <button type="button" class="pick-switch-btn" data-goal-source="${src.value}"
+            aria-pressed="${goalSource === src.value}">${src.label}</button>`)}
+      </div>
+      <label class="pick-search">${searchIcon}
+        ${onMoves
+          ? html`<input type="search" id="goal-move-q" placeholder="Search your moves" aria-label="Search your moves" value="${goalMoveQuery}">`
+          : html`<input type="search" id="goal-dictionary-q" placeholder="Search the dictionary" aria-label="Search the dictionary" value="${goaldictionaryQuery}">`}
+      </label>
+      ${onMoves
+        ? html`<ul class="pick-list" id="goal-move-list">${moves.length ? rows
+            : html`<li class="pick-empty">You have not logged a move yet.</li>`}</ul>`
+        : html`<ul class="pick-list" id="goal-dictionary-list"></ul>`}
+      <div class="pick-foot">
+        <span class="muted">${onMoves ? 'Not logged yet?' : 'Not in the dictionary?'}</span>
+        <a class="btn-text" href="#/move/new?cat=${target.id}">${plusIcon}<span>New move</span></a>
       </div>
     </div>`;
 }
@@ -792,9 +782,9 @@ function goalDialog() {
       goalPanel = null;
       route({ keepScroll: true });
     });
-    /* Every row in the panel links to the move or the trick it names, so tapping one navigates. The
-     * sheet has to go with it: left open, it sits over the page it sent you to. Adding a goal does not
-     * move the hash, so this cannot close the panel on the thing the panel is for. */
+    /* The rows only pick a move; the one way out of the sheet to another page is + New move, and the
+     * sheet has to go with it: left open, it would sit over the form it sent you to. Adding a goal
+     * does not move the hash, so this cannot close the panel on the thing the panel is for. */
     addEventListener('hashchange', () => { if (dialog.open) dialog.close(); });
   }
   return dialog;
@@ -805,8 +795,8 @@ async function drawGoalPanel() {
   const { target, where } = goalPanel;
   const moves = await store.listMoves(store.currentUser().id);
   const data = await loadAddPanel(moves, target);
-  const title = target.isDefault ? 'Add a move to current goals' : 'Add to collection';
-  goalDialog().innerHTML = String(html`<h2 id="goal-dialog-title">${title}</h2>${addPanelHtml(target, data.moves)}`);
+  const title = target.isDefault ? 'Add to current goals' : 'Add to collection';
+  goalDialog().innerHTML = String(addPanelHtml(target, data.moves, title));
   wireAddPanel(target, where, data);
 }
 
@@ -823,7 +813,6 @@ async function openGoalPanel(target, where) {
 }
 
 function wireAddPanel(target, where, { entries, linked }) {
-  const addWord = target.isDefault ? plusIcon : 'Add to collection';
 
   /* The cross in the panel's corner. Closing the panel is closing the dialog it lives in - the same
    * thing Escape and a tap outside already do - so it is wired to the same call. It was drawn but
@@ -855,17 +844,15 @@ function wireAddPanel(target, where, { entries, linked }) {
       /* A trick already in the list is drawn the way a move already in it is on the other tab - the
        * card dimmed, with a disabled button saying where it is - rather than as a sentence under its
        * name. The sentence was the one place the two ways in disagreed about the same fact. */
-      return String(html`<div class="card${already ? ' disabled' : ''}">${trickPreview({
-        href: `#/dictionary/${e.id}`,
+      return String(pickRow({
         name: e.name,
         alias: entryMatch(e, goaldictionaryQuery).alias,
-        detail: mine && !already ? `You already log this as “${mine.name}”` : '',
-        actions: already
-          ? html`<button type="button" class="btn small" disabled>${inListWord(target)}</button>`
-          : html`<button type="button" class="btn small primary" data-goal-entry="${e.id}"
-              ${addLabelAttrs(target)}>${addWord}</button>`,
-      })}</div>`);
-    }).join('') : String(html`<div class="empty"><p>No tricks match that.</p></div>`);
+        sub: mine && !already && mine.name.trim().toLowerCase() !== e.name.trim().toLowerCase() ? `you log it as “${mine.name}”` : '',
+        added: already,
+        addAttrs: raw(`data-goal-entry="${esc(e.id)}" aria-label="${esc(addLabel(target))}" title="${esc(addLabel(target))}"`),
+        addedWord: target.isDefault ? 'Added' : 'In collection',
+      }));
+    }).join('') : String(html`<li class="pick-empty">No tricks match that.</li>`);
     $$('[data-goal-entry]').forEach((btn) => btn.addEventListener('click', () => addFromDictionary(btn.dataset.goalEntry)));
   };
 
@@ -879,6 +866,13 @@ function wireAddPanel(target, where, { entries, linked }) {
     goalSource = btn.dataset.goalSource;
     drawGoalPanel();
   }));
+  $('#goal-move-q')?.addEventListener('input', (e) => {
+    goalMoveQuery = e.target.value;
+    const q = goalMoveQuery.trim().toLowerCase();
+    $$('#goal-move-list .pick-row').forEach((row) => {
+      row.hidden = !!q && !row.querySelector('.pick-name').textContent.toLowerCase().includes(q);
+    });
+  });
   $('#goal-dictionary-q')?.addEventListener('input', (e) => {
     goaldictionaryQuery = e.target.value;
     drawdictionary();
@@ -1143,7 +1137,7 @@ async function viewHome() {
   `);
 
   if (!goals) return;
-  wireStatusSelects(inGoals);
+  wireStatusSelects();
   wireGoalReorder($('#goal-list'), goals);
   /* Taking a goal off the list is one tap away from the status dropdown and two from the grip, so it
    * asks first - the same way deleting a move or a collection does. The question says what happens to
@@ -1152,13 +1146,11 @@ async function viewHome() {
   $$('[data-drop]').forEach((btn) => btn.addEventListener('click', () => attempt(async () => {
     const name = inGoals.find((m) => m.id === btn.dataset.drop)?.name ?? 'this move';
     const off = await confirmDialog({
-      title: 'Take this move off your goals?',
-      body: `“${name}” leaves your current goals. It stays in My Moves.`,
-      confirmLabel: 'Take it off',
+      title: `Remove “${name}” from your goals?`,
+      confirmLabel: 'Remove',
     });
     if (!off) return;
     await store.removeFromCategory(btn.dataset.drop, goals.id);
-    toast('Taken off your current goals.');
     await route({ keepScroll: true });
   })));
   $('#add-goal-toggle')?.addEventListener('click', () => attempt(() => openGoalPanel(goals, 'your current goals')));
@@ -1285,7 +1277,7 @@ async function viewMoves() {
     count.textContent = moveQuery ? `${rows.length} of ${moves.length}` : String(moves.length);
     list.classList.toggle('is-empty', !rows.length);
     list.innerHTML = rows.length
-      ? rows.map((m) => moveCard(m)).join('')
+      ? rows.map((m) => moveCard(m, names, '', { colls: true })).join('')
       : String(html`<p class="list-empty">No moves match “${moveQuery.trim()}”.</p>`);
   };
   draw();
@@ -1329,23 +1321,6 @@ const mediaGrid = (rows, me) => rows.length ? html`
  * of the two places that draw one rather than in a helper: the id a button is wired by belongs in the
  * markup, where the test that hunts for buttons nobody listens to can see it. */
 
-function mediaSection({ title, hint, rows, note, canUpload, me, panel = false }) {
-  return html`
-    <div class="section${panel ? ' panel' : ''}">
-      <h2>${title}</h2>
-      ${hint ? html`<p class="muted subnote">${hint}</p>` : ''}
-      ${note ? html`<p class="muted">${note}</p>` : mediaGrid(rows, me)}
-      ${canUpload && !note ? html`
-        <div class="upload-row">
-          <input type="file" id="media-file" accept="image/*,video/*" multiple hidden>
-          <button type="button" class="drop-btn" id="media-add" aria-describedby="media-limit">
-            ${cameraIcon}<span>Add photos or videos</span></button>
-          <p class="field-help" id="media-limit">Up to ${megabytes(store.MAX_UPLOAD_BYTES)} MB each.</p>
-        </div>` : ''}
-
-    </div>`;
-}
-
 function wireMedia({ parent, rows, refresh }) {
   const input = $('#media-file');
   $('#media-add')?.addEventListener('click', () => input.click());
@@ -1364,15 +1339,28 @@ function wireMedia({ parent, rows, refresh }) {
     });
   });
 
-  $$('[data-remove]').forEach((btn) => btn.addEventListener('click', () => {
-    const row = rows.find((m) => m.id === btn.dataset.remove);
+  /* Your own uploads can be deleted - from the x on a thumbnail or Delete on the big picture - after
+   * one question, since a deleted file does not come back. */
+  const remove = (id) => {
+    const row = rows.find((m) => m.id === id);
     if (!row) return;
     attempt(async () => {
+      const yes = await confirmDialog({
+        title: `Delete this ${row.kind}?`,
+        body: 'It is removed for everybody and cannot be brought back.',
+        confirmLabel: 'Delete',
+        danger: true,
+      });
+      if (!yes) return;
       await store.removeMedia(row);
-      toast('Removed.');
       await refresh();
     });
-  }));
+  };
+  $$('[data-remove]').forEach((btn) => btn.addEventListener('click', () => remove(btn.dataset.remove)));
+  $('#media-stage')?.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-stage-remove]');
+    if (btn) remove(btn.dataset.stageRemove);
+  });
 }
 
 //---------- move ----------
@@ -1413,9 +1401,11 @@ const segmented = ({ name, options, value, label, id = '' }) => html`
   </div>`;
 
 /* The photo or video a move's frame shows. A clip plays in place; a photo fills the frame. */
-const stageMedia = (m) => (m.kind === 'video'
+const stageMedia = (m, me = null) => html`${m.kind === 'video'
   ? html`<video src="${m.url}" controls preload="metadata" playsinline></video>`
-  : html`<img src="${m.url}" alt="${m.caption || 'Photo'}">`);
+  : html`<img src="${m.url}" alt="${m.caption || 'Photo'}">`}${me && m.ownerId === me.id
+  ? html`<button type="button" class="stage-delete" data-stage-remove="${m.id}"
+      aria-label="Delete this ${m.kind}">${trashIcon}<span>Delete</span></button>` : ''}`;
 
 /* A move page is the same page for everybody, built around one frame for its photos and videos:
  * the name above it, and everything else about the move listed under it as its attributes. The
@@ -1444,11 +1434,10 @@ async function viewMove(id) {
   catch (err) { mediaNote = mediaSetupNote(err); }
   await store.loadEntryIndex();
 
-  const editAt = (field) => `#/move/${move.id}/edit?focus=${field}`;
-  /* An empty attribute: Add for the owner, which opens the editor on that field, and a quiet dash for
+  /* An empty attribute: Add for the owner, which opens that field's overlay, and a quiet dash for
    * anybody else, who has nothing to add to somebody else's move. */
   const emptyValue = (field, label) => (mine
-    ? html`<a class="attr-add" href="${editAt(field)}" aria-label="Add ${label}">${plusIcon}<span>Add</span></a>`
+    ? html`<button type="button" class="attr-add" data-edit-field="${field}" aria-label="Add ${label}">${plusIcon}<span>Add</span></button>`
     : html`<span class="attr-none">—</span>`);
   const chipsOf = (items) => html`<div class="chips">${items.map((t) => partChip({ text: t, count: 1 }))}</div>`;
   const inCollections = move.categoryIds.filter((cid) => names.has(cid));
@@ -1478,7 +1467,7 @@ async function viewMove(id) {
   const frame = mediaNote
     ? html`<div class="media-stage is-empty"><p class="media-stage-note">${mediaNote}</p></div>`
     : first ? html`
-      <div class="media-stage" id="media-stage">${stageMedia(first)}</div>
+      <div class="media-stage" id="media-stage">${stageMedia(first, me)}</div>
       ${media.length > 1 || mine ? html`<div class="media-thumbs" role="group" aria-label="Photos and videos">
         ${media.map((m, i) => html`<span class="media-thumb">
           <button type="button" class="media-thumb-btn${i === 0 ? ' is-on' : ''}" data-stage="${i}"
@@ -1495,9 +1484,8 @@ async function viewMove(id) {
       : placeholderHidden ? ''
       : mine ? html`
         <div class="media-empty-wrap">
-          <button type="button" class="media-stage is-empty" id="media-add" aria-describedby="media-limit">
+          <button type="button" class="media-stage is-empty" id="media-add">
             ${cameraIcon}<span>Add photos or videos</span>
-            <small id="media-limit">Up to ${megabytes(store.MAX_UPLOAD_BYTES)} MB each</small>
           </button>
           <button type="button" class="media-empty-close" id="media-placeholder-close"
             aria-label="Hide the photo box" title="Hide the photo box">${crossIcon}</button>
@@ -1541,14 +1529,18 @@ async function viewMove(id) {
       ${attrs.map((a) => html`<div class="detail-row">
         <dt>${a.label}</dt>
         <dd>${a.value || emptyValue(a.field, a.label.toLowerCase())}</dd>
+        ${mine && a.value && FIELD_DIALOGS[a.field] ? html`<button type="button" class="icon-btn plain row-edit"
+          data-edit-field="${a.field}" title="Edit ${a.label.toLowerCase()}"
+          aria-label="Edit ${a.label.toLowerCase()}">${pencilIcon}</button>` : ''}
       </div>`)}
     </dl>
 
     <div class="move-colls">
       <span class="move-colls-label">Collections</span>
-      <div class="chips">${inCollections.length
-        ? inCollections.map((cid) => html`<a class="chip" href="#/collection/${cid}">${names.get(cid)}</a>`)
-        : mine ? emptyValue('cats', 'collections') : html`<span class="attr-none">—</span>`}</div>
+      <div class="chips">${inCollections.map((cid) => html`<a class="chip" href="#/collection/${cid}">${names.get(cid)}</a>`)}${mine
+          ? html`<button type="button" class="colls-add" data-edit-field="cats"
+              title="Add or remove collections" aria-label="Add or remove collections">${plusIcon}</button>`
+          : inCollections.length ? '' : html`<span class="attr-none">—</span>`}</div>
     </div>
   `);
 
@@ -1559,15 +1551,16 @@ async function viewMove(id) {
   }));
 
   $$('#move-status input').forEach((radio) => radio.addEventListener('change', () => attempt(async () => {
-    await store.setStatus(move.id, radio.value);
-    toast(`${move.name}: ${statusLabel(radio.value).toLowerCase()}.`);
+    /* A status the database refused goes back to the one that is actually saved. */
+    try { await store.setStatus(move.id, radio.value); }
+    catch (err) { await route({ keepScroll: true }); throw err; }
   })));
 
   /* A thumbnail puts its photo or clip in the frame. */
   $$('[data-stage]').forEach((btn) => btn.addEventListener('click', () => {
     const m = media[Number(btn.dataset.stage)];
     if (!m) return;
-    $('#media-stage').innerHTML = String(stageMedia(m));
+    $('#media-stage').innerHTML = String(stageMedia(m, me));
     $$('[data-stage]').forEach((b) => {
       b.classList.toggle('is-on', b === btn);
       b.setAttribute('aria-pressed', String(b === btn));
@@ -1578,6 +1571,35 @@ async function viewMove(id) {
     setMediaPlaceholderHidden(move.id);
     route({ keepScroll: true });
   });
+  /* The book beside the name opens the trick on a click. On your own move, a right-click - or a long
+   * press on a phone - opens the overlay that changes or removes the link instead. */
+  const book = $('.move-title-line .dict-icon-link');
+  if (mine && book) {
+    const openLink = () => attempt(async () => {
+      if (await moveFieldDialog(move, 'dict')) await route({ keepScroll: true });
+    });
+    book.addEventListener('contextmenu', (e) => { e.preventDefault(); openLink(); });
+    let pressTimer = 0;
+    let pressed = false;
+    book.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'mouse') return;
+      pressed = false;
+      pressTimer = setTimeout(() => { pressed = true; openLink(); }, 500);
+    });
+    const cancelPress = () => clearTimeout(pressTimer);
+    book.addEventListener('pointerup', cancelPress);
+    book.addEventListener('pointercancel', cancelPress);
+    book.addEventListener('pointerleave', cancelPress);
+    /* The tap that ends a long press must not also follow the link. */
+    book.addEventListener('click', (e) => { if (pressed) { e.preventDefault(); pressed = false; } });
+  }
+
+  /* Every field on your own move is edited in its own small overlay, without leaving the page. */
+  $$('[data-edit-field]').forEach((btn) => btn.addEventListener('click', () => attempt(async () => {
+    const changed = await moveFieldDialog(move, btn.dataset.editField);
+    if (changed) await route({ keepScroll: true });
+  })));
+
   $('#status-hide')?.addEventListener('click', () => {
     setHiddenOnMove(STATUS_HIDDEN_KEY, move.id, true);
     route({ keepScroll: true });
@@ -1609,6 +1631,124 @@ function setHiddenOnMove(key, moveId, hidden) {
     if (hidden) ids.push(moveId);
     localStorage.setItem(key, JSON.stringify(ids));
   } catch { /* private mode: it just will not stick */ }
+}
+
+/* One overlay per field of a move: entries, exits and combos as the same chip input the edit form
+ * uses, notes as a text box, and collections as the same tick-chips with a + New. Save writes only
+ * that field (the rest of the move is passed back as it is) and resolves true; Cancel, Escape or a
+ * tap outside resolve false. */
+const FIELD_DIALOGS = {
+  entries: { title: 'Entries', kind: 'tags', placeholder: 'How you get in, e.g. Front hook' },
+  exits: { title: 'Exits', kind: 'tags', placeholder: 'How you get out, e.g. Floor sit' },
+  combos: { title: 'Combos', kind: 'tags', placeholder: 'Moves it flows into' },
+  notes: { title: 'Notes', kind: 'notes' },
+  cats: { title: 'Collections', kind: 'cats' },
+  dict: { title: 'Dictionary link', kind: 'dict' },
+};
+
+async function moveFieldDialog(move, field) {
+  const spec = FIELD_DIALOGS[field];
+  if (!spec) return false;
+  const me = store.currentUser();
+  const [entries, cats] = await Promise.all([
+    spec.kind === 'tags' || spec.kind === 'dict' ? store.listEntries() : [],
+    spec.kind === 'cats' ? store.listMyCollections() : [],
+  ]);
+
+  let dialog = $('#move-field-dialog');
+  if (!dialog) {
+    document.body.insertAdjacentHTML('beforeend',
+      '<dialog class="sheet field-sheet" id="move-field-dialog" aria-labelledby="move-field-title"></dialog>');
+    dialog = $('#move-field-dialog');
+  }
+  const body = spec.kind === 'tags' ? html`
+      <div class="tag-input" id="field-tags" role="group" aria-labelledby="move-field-title"></div>
+      <datalist id="dict-names">${entries.filter((e) => e.status !== 'pending' || e.submittedBy === me.id)
+        .map((e) => html`<option value="${e.name}"></option>`)}</datalist>
+      <p class="field-help">Press Enter after each one.</p>`
+    : spec.kind === 'dict' ? html`
+      <select id="field-dict" aria-labelledby="move-field-title">
+        <option value="">Not linked</option>
+        ${entries.filter((e) => e.status !== 'pending' || e.submittedBy === me.id || e.id === move.dictEntryId)
+          .map((e) => html`<option value="${e.id}" ${move.dictEntryId === e.id ? raw('selected') : ''}>${e.name}${e.status === 'pending' ? ' (pending review)' : ''}</option>`)}
+      </select>
+      ${move.dictEntryId ? html`<button type="button" class="btn-text danger" id="field-dict-remove">${crossIcon}<span>Remove link</span></button>` : ''}`
+    : spec.kind === 'notes' ? html`
+      <textarea id="field-notes" maxlength="2000" rows="6" aria-labelledby="move-field-title"
+        placeholder="Grip, cues, what to work on next">${move.notes}</textarea>`
+    : html`
+      <div class="check-chips" id="move-cats" role="group" aria-labelledby="move-field-title">
+        ${cats.map((c) => collectionChip(c, move.categoryIds.includes(c.id), me))}
+        <button type="button" class="add-chip" id="cat-new" aria-haspopup="dialog">${plusIcon}<span>New</span></button>
+      </div>`;
+
+  const instant = spec.kind === 'cats';
+  dialog.innerHTML = String(html`
+    <div class="sheet-head">
+      <h2 id="move-field-title">${spec.title}</h2>
+      <button type="button" class="sheet-x" id="move-field-x" aria-label="Close" title="Close">${crossIcon}</button>
+    </div>
+    <form class="form" id="move-field-form">
+      ${body}
+      ${instant ? '' : html`<div class="actions">
+        <button class="btn primary" type="submit">Save</button>
+      </div>`}
+    </form>`);
+
+  const getTags = spec.kind === 'tags'
+    ? tagInput($('#field-tags', dialog), move[field], { label: field, placeholder: spec.placeholder })
+    : null;
+  /* Collections save as they are ticked: each tap writes the set, and closing shows the result. */
+  let saved = false;
+  let queue = Promise.resolve();          // quick taps save one after another, never on top of each other
+  const saveCats = () => {
+    queue = queue.then(() => attempt(async () => {
+      await store.saveMove({ ...move, status: undefined,
+        categoryIds: $$('#move-cats input[name="cat"]:checked', dialog).map((i) => i.value) });
+      saved = true;
+    }));
+  };
+  $('#move-cats', dialog)?.addEventListener('change', saveCats);
+  $('#cat-new', dialog)?.addEventListener('click', () => attempt(async () => {
+    const made = await newCollectionDialog();
+    if (made) { appendCollectionPill(made); saveCats(); }
+  }));
+
+  return new Promise((resolve) => {
+    let settled = false;
+    const finish = (value) => {
+      if (settled) return;
+      settled = true;
+      if (dialog.open) dialog.close();
+      resolve(value);
+    };
+    dialog.addEventListener('close', () => finish(saved), { once: true });
+    $('#move-field-x', dialog)?.addEventListener('click', () => finish(saved));
+    const form = $('#move-field-form', dialog);
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const button = form.querySelector('button[type="submit"]');
+      button.disabled = true;
+      attempt(async () => {
+        try {
+          const next = { ...move, status: undefined };
+          if (spec.kind === 'tags') next[field] = getTags();
+          else if (spec.kind === 'notes') next.notes = $('#field-notes', dialog).value;
+          else if (spec.kind === 'dict') next.dictEntryId = $('#field-dict', dialog).value || null;
+          else next.categoryIds = $$('#move-cats input[name="cat"]:checked', dialog).map((i) => i.value);
+          await store.saveMove(next);
+          finish(true);
+        } finally { button.disabled = false; }
+      });
+    });
+    $('#field-dict-remove', dialog)?.addEventListener('click', () => {
+      $('#field-dict', dialog).value = '';
+      form.requestSubmit();
+    });
+    dialog.showModal();
+    (spec.kind === 'tags' ? $('#field-tags .tag-text', dialog)
+      : spec.kind === 'notes' ? $('#field-notes', dialog) : null)?.focus();
+  });
 }
 
 const MEDIA_HIDDEN_KEY = 'mypolemagazine-hidden-photo-boxes';
@@ -1822,10 +1962,9 @@ async function viewMoveForm(id, query) {
           <input type="file" id="move-files" accept="image/*,video/*" multiple hidden>
           <div class="media-grid" id="move-media" hidden></div>
           <ul class="file-list" id="move-file-list"></ul>
-          <button type="button" class="drop-btn" id="move-files-add" aria-describedby="media-limit">
+          <button type="button" class="drop-btn" id="move-files-add">
             ${cameraIcon}<span>Add photos or videos</span>
           </button>
-          <p class="field-help" id="media-limit">Up to ${megabytes(store.MAX_UPLOAD_BYTES)} MB each.</p>
           <p class="field-help" id="move-media-note" hidden></p>
         </div>
       </section>
@@ -2209,14 +2348,16 @@ function newCollectionDialog() {
       dialog = $('#new-collection-dialog');
     }
     dialog.innerHTML = String(html`
+      <div class="sheet-head">
       <h2 id="new-collection-title">New collection</h2>
+        <button type="button" id="new-collection-cancel" class="sheet-x" aria-label="Close" title="Close">${crossIcon}</button>
+      </div>
       <form class="form" id="new-collection-form">
         <label class="field"><span>Name</span>
           <input type="text" name="name" maxlength="40" required autocomplete="off"
             placeholder="Favorites"></label>
         <div class="actions">
           <button class="btn primary" type="submit">Create</button>
-          <button class="btn" type="button" id="new-collection-cancel">Cancel</button>
         </div>
       </form>`);
 
@@ -2282,21 +2423,23 @@ function shareCollectionDialog(cat, dancers, pending) {
     let changed = false;
 
     dialog.innerHTML = String(html`
-      <h2 id="share-collection-title">Share collection</h2>
+      <div class="sheet-head">
+        <h2 id="share-collection-title">Share collection</h2>
+        <button type="button" class="sheet-x" id="share-collection-done"
+          aria-label="Close" title="Close">${crossIcon}</button>
+      </div>
       <p class="muted">${isOwner
-        ? `“${cat.name}” is open to invitations. Dancers you invite can add their own moves and see
-          everybody's; their moves stay as private as their account is.`
-        : `“${cat.name}” belongs to ${ownerName}. These are the dancers in it.`}</p>
+        ? ''
+        : `Members in ${cat.name}`}</p>
       ${canInvite ? html`
         <div class="field share-search">
-          <label class="label" for="share-collection-search">Invite a dancer</label>
+          <label class="label" for="share-collection-search">Share</label>
           <input type="search" id="share-collection-search" placeholder="Search by username"
             autocomplete="off" aria-describedby="share-collection-help">
-          <p class="field-help" id="share-collection-help">Two letters are enough to start.</p>
         </div>
         <div class="dancer-results" id="share-collection-results" aria-live="polite"></div>` : ''}
       <section class="share-section" aria-labelledby="share-members-title">
-        <h3 class="subhead" id="share-members-title">Dancers</h3>
+        <h3 class="subhead" id="share-members-title">Members</h3>
         <div class="chips" id="share-members"></div>
       </section>
       ${isOwner ? html`
@@ -2307,10 +2450,7 @@ function shareCollectionDialog(cat, dancers, pending) {
       ${isOwner && !canInvite ? html`
         <p class="field-help">Inviting dancers needs
           <code>supabase/shared-collections.sql</code> re-run in the Supabase SQL editor.</p>` : ''}
-      ${!isOwner ? html`<p class="field-help">Only ${ownerName} can invite or remove dancers.</p>` : ''}
-      <div class="actions">
-        <button type="button" class="btn" id="share-collection-done">Done</button>
-      </div>`);
+      ${!isOwner ? html`<p class="field-help">Only ${ownerName} can invite or remove dancers.</p>` : ''}`);
 
     const membersBox = $('#share-members', dialog);
     const waitingBox = $('#share-waiting-list', dialog);
@@ -2475,12 +2615,10 @@ async function viewCollection(id) {
     </div>
 
     ${!mine && !member ? html`
-      <p class="lede">${ownerName} shares this collection by invitation. Ask them to invite you and it
-        appears beside your collections until you answer it.</p>` : ''}
+      <p class="lede">${ownerName}'s collection</p>` : ''}
 
     ${!mine && member ? html`
-      <p class="lede">You are in ${ownerName}'s collection, so you can put your own moves in it and
-        see the ones the others have put in.</p>` : ''}
+      <p class="lede">${ownerName}'s collection</p>` : ''}
 
     ${member ? html`
       <div class="actions"><button type="button" class="btn primary" style="margin-bottom:1rem;" id="add-to-collection-toggle"
@@ -2488,7 +2626,7 @@ async function viewCollection(id) {
 
     ${shared && !member ? '' : moves.length ? html`<div class="list-group" id="collection-moves">${
       moves.map((m) => moveCard(m, new Map(), shared ? store.usernameOf(m.userId) : ''))}</div>`
-      : html`<div class="empty"><p>No moves in this collection yet.</p></div>`}
+      : html`<div class="empty"><p>Nothing here</p></div>`}
 
     ${!member || mine ? '' : html`
       <div class="actions" style="margin-top:16px">
@@ -2714,7 +2852,10 @@ function suggestDialog(me) {
   return html`
     <dialog class="sheet" id="suggest-dialog" aria-labelledby="suggest-title">
       <form class="form" id="suggest-form">
+        <div class="sheet-head">
         <h2 id="suggest-title">Add a trick</h2>
+          <button type="button" id="suggest-cancel" class="sheet-x" aria-label="Close" title="Close">${crossIcon}</button>
+        </div>
         <p class="muted subnote">${me.isAdmin
           ? 'It goes straight into the dictionary, and other members can mark its level from there.'
           : 'An admin reviews it before it appears for everyone.'}</p>
@@ -2739,14 +2880,12 @@ function suggestDialog(me) {
           <input type="file" id="suggest-files" accept="image/*,video/*" multiple hidden>
           <div class="upload-row">
             <button type="button" class="btn small" id="suggest-files-add">+ Choose files</button>
-            <span class="muted upload-note">Up to ${megabytes(store.MAX_UPLOAD_BYTES)} MB each.</span>
           </div>
           <ul class="file-list" id="suggest-file-list"></ul>
         </div>
 
         <div class="actions">
           <button type="submit" class="btn primary">${me.isAdmin ? 'Add to the dictionary' : 'Send for review'}</button>
-          <button type="button" class="btn" id="suggest-cancel">Cancel</button>
         </div>
       </form>
     </dialog>`;
@@ -2821,82 +2960,42 @@ function wireSuggestDialog() {
 
 function levelSection(entry) {
   if (!store.levelsEnabled()) return '';
+  const head = (lead) => html`<summary><span class="level-fold-title">Difficulty</span>
+      <span class="level-fold-lead">${lead ? store.levelLabel(lead) : 'Unrated'}</span>
+      <span class="level-fold-chev" aria-hidden="true">${chevronIcon}</span></summary>`;
 
   if (entry.status !== 'approved') {
-    return html`<section class="section level-card">
-      <h2>Relative difficulty</h2>
-      <p class="subnote muted">Levels open once this trick is approved. A suggestion is visible only
-        to you and the reviewers, so there is nobody to compare answers with yet.</p>
-    </section>`;
+    return html`<details class="level-fold">${head(null)}
+      <div class="level-fold-body"><p class="subnote muted">Levels open once this trick is approved.</p></div>
+    </details>`;
   }
 
-  const { counts, percents, total, mine } = store.entryLevel(entry.id);
-
-  const bars = total ? html`<div class="level-bars">
-    ${store.LEVELS.map((l) => html`
-      <div class="level-row">
-        <span class="level-name">${l.label}</span>
-        <span class="level-track"><span class="level-fill level-${l.value}"
-          style="width:${percents[l.value]}%"></span></span>
-        <span class="level-pct">${percents[l.value]}%</span>
-        <span class="level-count">${plural(counts[l.value], 'vote')}</span>
-      </div>`)}
-  </div>` : '';
-
-  return html`<section class="section level-card">
-    <h2>Relative difficulty</h2>
-
-    <fieldset class="field level-pick">
-      <legend class="sr-only">Your level for ${entry.name}</legend>
-      <div class="seg">
-        ${store.LEVELS.map((l) => html`
-          <label><input type="radio" name="level" value="${l.value}" data-level="${l.value}"
-            ${mine === l.value ? raw('checked') : ''}><span>${l.label}</span></label>`)}
-      </div>
-
-    </fieldset>
-
-    ${bars}
-    ${total ? '' : html`<p class="muted subnote level-empty"></p>`}
-
-  </section>`;
+  /* One list: each level is both the vote and its share of the votes, so the levels are named once.
+   * Tap a level to vote for it; your vote is the row in pink. */
+  const { percents, total, mine, lead } = store.entryLevel(entry.id);
+  return html`<details class="level-fold">${head(lead)}
+    <div class="level-fold-body">
+      <fieldset class="level-pick">
+        <legend class="sr-only">Your level for ${entry.name}</legend>
+        ${store.LEVELS.map((l) => html`<label class="level-row${mine === l.value ? ' is-mine' : ''}">
+          <input type="radio" name="level" value="${l.value}" data-level="${l.value}"
+            ${mine === l.value ? raw('checked') : ''}>
+          <span class="level-name">${l.label}</span>
+          <span class="level-track"><span class="level-fill level-${l.value}"
+            style="width:${total ? percents[l.value] : 0}%"></span></span>
+          <span class="level-pct">${total ? `${percents[l.value]}%` : ''}</span>
+        </label>`)}
+      </fieldset>
+    </div>
+  </details>`;
 }
 
 function wireLevelVote(entry) {
   $$('.level-pick input').forEach((input) => input.addEventListener('change', () => attempt(async () => {
     const level = input.dataset.level;
     await store.setEntryLevel(entry.id, level);
-    toast(`Marked as ${store.levelLabel(level).toLowerCase()}. Thank you!`);
     await route({ keepScroll: true });
   })));
-}
-
-function aliasSection(entry, me) {
-  if (!store.aliasesEnabled()) {
-    return html`<section class="section alias-card">
-      <h2>Also known as</h2>
-      <p class="muted">Nicknames are not switched on for this project yet: run
-        <code>supabase/aliases.sql</code> in the Supabase SQL editor, then reload.</p>
-    </section>`;
-  }
-  const aliases = store.entryAliases(entry.id);
-  return html`<section class="section alias-card">
-    <h2>Also known as</h2>
-    
-    ${aliases.length
-      ? html`<div class="chips">${aliases.map((a) => html`<span class="chip alias-chip">
-          ${a.alias}${(a.addedBy === me.id || me.isAdmin)
-            ? html`<button type="button" class="chip-x" data-drop-alias="${a.id}"
-                aria-label="Remove the name ${a.alias}">×</button>`
-            : ''}
-        </span>`)}</div>`
-      : html`<p></p>`}
-    <form class="inline-form" id="alias-form">
-      <input type="text" name="alias" maxlength="60" required
-        placeholder="name..." aria-label="Another name for ${entry.name}">
-      <button class="btn primary" type="submit">Add name</button>
-    </form>
-  </section>`;
 }
 
 const partChip = (item) => {
@@ -2908,35 +3007,7 @@ const partChip = (item) => {
     : html`<span class="chip">${label}</span>`;
 };
 
-function partsSection(parts, note) {
-  if (note) return html`<section class="section parts-card"><h2>Entries &amp; exits</h2>
-    <p class="muted">${note}</p></section>`;
-  if (!parts.entries.length && !parts.exits.length) return '';
-  const row = (title, items) => (!items.length ? '' : html`
-    <h3 class="parts-title">${title}</h3>
-    <div class="chips">${items.map((it) => partChip(it))}</div>`);
-  return html`<section class="section parts-card">
-    <h2>Entries &amp; exits</h2>
-    ${row('Entries', parts.entries)}
-    ${row('Exits', parts.exits)}
-  </section>`;
-}
-
 //---------- dictionary entry ----------
-
-/* The third fact is the way to the move as well as the answer about it, so it is the button. The
- * answer stays where the other two facts put theirs - Logged, or Not yet - and the line under it turns
- * into what a press would do while the pointer is on the tile: "Open in My Moves" once the trick is
- * one of yours, "+ Add to my moves" while it is not. The line is swapped rather than added, because a
- * tile that grew under the pointer would shove the other two facts around. A phone has no hover, and
- * needs none: the tile is a link, so a tap does the thing the desktop preview is promising. */
-const entryFactLink = (entry, linked) => html`<a class="fact fact-do"
-  href="${linked ? `#/move/${linked.id}` : `#/move/new?entry=${entry.id}`}"
-  aria-label="${linked ? `Open ${entry.name} in My Moves` : `Add ${entry.name} to My Moves`}">
-  <span class="fact-value">${linked ? 'Logged' : 'Not yet'}</span>
-  <span class="fact-label"><span class="fact-quiet">Your moves</span><span class="fact-say">${linked
-    ? 'Open in My Moves' : '+ Add to my moves'}</span></span>
-</a>`;
 
 async function viewEntry(id) {
   const entry = await store.getEntry(id);
@@ -2954,73 +3025,146 @@ async function viewEntry(id) {
   try { media = await store.listMedia({ entryId: entry.id }); }
   catch (err) { mediaNote = mediaSetupNote(err); }
 
-  let parts = { entries: [], exits: [] };
+  let parts = { entries: [], exits: [], combos: [] };
   let partsNote = '';
   try { parts = await store.entryParts(entry.id); }
   catch (err) { partsNote = err.message; }
 
-  const level = store.entryLevel(entry.id);
-  show(html`
-    ${backLink('#/dictionary', 'Pole dictionary')}
-    <article class="entry">
-      <div class="entry-hero">
-        <button type="button" class="icon-btn plain request-edit" data-flag-open
-          title="Request edit" aria-label="Request an edit to ${entry.name}">${pencilIcon}</button>
-        <header class="entry-head">
-          <div class="entry-title">
-            <h1>${entry.name}</h1>
-            ${entry.status === 'pending' ? html`<span class="tag">Pending review</span>` : ''}
-          </div>
-          <p class="lede loggers-line">
-            ${used ? loggerRow(loggers) : ''}
-            <span>${used ? '' : 'Nobody has logged this trick yet.'}${
-              entry.submittedBy === me.id ? ' You suggested it.' : ''}</span>
-          </p>
-        </header>
+  const levelNow = store.levelsEnabled() ? store.entryLevel(entry.id) : null;
+  const lead = levelNow?.lead ?? null;
+  const aliasesOn = store.aliasesEnabled();
+  const aliases = aliasesOn ? store.entryAliases(entry.id) : [];
+  const chipsOf = (items) => html`<div class="chips">${items.map((it) => partChip(it))}</div>`;
+  const none = html`<span class="attr-none">—</span>`;
 
-        <div class="entry-facts">
-          <div class="fact">
-            <span class="fact-value">${used ? used : '0'}</span>
-            <span class="fact-label">Members logging it</span>
+  /* The same frame a move page has: one 4:3 stage with the rest as thumbnails, or a small box to add
+   * the first photo or video. */
+  const first = media[0];
+  const frame = mediaNote
+    ? html`<div class="media-stage is-empty"><p class="media-stage-note">${mediaNote}</p></div>`
+    : first ? html`
+      <div class="media-stage" id="media-stage">${stageMedia(first, me)}</div>
+      <div class="media-thumbs" role="group" aria-label="Photos and videos">
+        ${media.map((m, i) => html`<span class="media-thumb">
+          <button type="button" class="media-thumb-btn${i === 0 ? ' is-on' : ''}" data-stage="${i}"
+            aria-label="Show ${m.kind} ${i + 1} of ${media.length}" aria-pressed="${i === 0 ? 'true' : 'false'}">
+            ${m.kind === 'video' ? html`<video src="${m.url}" preload="metadata" muted playsinline></video>`
+              : html`<img src="${m.url}" alt="" loading="lazy">`}
+          </button>
+          ${m.ownerId === me.id ? html`<button type="button" class="media-remove" data-remove="${m.id}"
+            aria-label="Remove this ${m.kind}">${crossIcon}</button>` : ''}
+        </span>`)}
+        <button type="button" class="media-thumb media-thumb-add" id="media-add"
+          aria-label="Add photos or videos" title="Add photos or videos">${plusIcon}</button>
+      </div>`
+    : html`<button type="button" class="media-stage is-empty" id="media-add">
+        ${cameraIcon}<span>Add photos or videos</span></button>`;
+
+  show(html`
+    <div class="page-bar">
+      ${backLink('#/dictionary', 'Pole dictionary')}
+    </div>
+    <article class="entry">
+      <header class="move-hero entry-hero-plain">
+        <div class="entry-top">
+          <div class="entry-top-main">
+            <div class="move-title-line">
+              <h1>${entry.name}</h1>
+              ${linked
+                ? html`<a class="dict-icon-link mine-icon-link" href="#/move/${linked.id}"
+                    title="See in my moves" aria-label="See ${entry.name} in my moves">${arrowOutIcon}</a>`
+                : html`<a class="dict-icon-link mine-icon-link" href="#/move/new?entry=${entry.id}"
+                    title="Add to my moves" aria-label="Add ${entry.name} to my moves">${plusIcon}</a>`}
+              <button type="button" class="icon-btn plain title-edit" data-request-field="name"
+                title="${me.isAdmin ? 'Rename' : 'Suggest a new name'}"
+                aria-label="${me.isAdmin ? `Rename ${entry.name}` : `Suggest a new name for ${entry.name}`}">${pencilIcon}</button>
+              ${entry.status === 'pending' ? html`<span class="tag">Pending review</span>` : ''}
+            </div>
+            <p class="entry-level">${lead
+              ? html`<span class="badge sm level-${lead}">${store.levelLabel(lead)}</span>`
+              : html`<span class="muted">Unrated</span>`}${entry.submittedBy === me.id ? html`<span class="muted">You suggested it</span>` : ''}</p>
           </div>
-          <div class="fact">
-            <span class="fact-value">${level.total && level.lead
-              ? store.levelLabel(level.lead) : 'Unrated'}</span>
-            <span class="fact-label">Community level</span>
-          </div>
-          ${entryFactLink(entry, linked)}
+          ${used ? html`<div class="entry-loggers">${loggerRow(loggers)}</div>` : ''}
         </div>
-      </div>
+      </header>
+
+      <section class="move-media" aria-label="Photos and videos">
+        <input type="file" id="media-file" accept="image/*,video/*" multiple hidden>
+        ${frame}
+      </section>
+
+      <dl class="detail-list">
+        <div class="detail-row">
+          <dt>Also known as</dt>
+          <dd><div class="chips">${aliases.map((a) => html`<span class="chip alias-chip">${a.alias}${(a.addedBy === me.id || me.isAdmin)
+            ? html`<button type="button" class="chip-x" data-drop-alias="${a.id}"
+                aria-label="Remove the name ${a.alias}">${crossIcon}</button>` : ''}</span>`)}${aliasesOn
+            ? html`<button type="button" class="attr-add" id="alias-add" aria-label="Add another name">${plusIcon}<span>Add</span></button>`
+            : aliases.length ? '' : none}</div></dd>
+        </div>
+        ${[['entries', 'Entries'], ['exits', 'Exits'], ['combos', 'Combos']].map(([field, label]) => html`<div class="detail-row">
+          <dt>${label}</dt>
+          <dd>${partsNote && field === 'entries' ? html`<span class="muted">${partsNote}</span>`
+            : parts[field].length ? chipsOf(parts[field])
+            : me.isAdmin ? none
+            : html`<button type="button" class="attr-add" data-request-field="${field}"
+                aria-label="Suggest ${label.toLowerCase()}">${plusIcon}<span>Add</span></button>`}</dd>
+          ${parts[field].length && !me.isAdmin ? html`<button type="button" class="icon-btn plain row-edit"
+            data-request-field="${field}" title="Suggest a change to ${label.toLowerCase()}"
+            aria-label="Suggest a change to ${label.toLowerCase()}">${pencilIcon}</button>` : ''}
+        </div>`)}
+      </dl>
 
       ${levelSection(entry)}
-
-      ${aliasSection(entry, me)}
-
-      ${partsSection(parts, partsNote)}
-
-      ${mediaSection({
-        title: 'Media',
-        rows: media, note: mediaNote, canUpload: true, me, panel: true,
-      })}
     </article>
-    ${flagDialog({ kind: 'trick', name: entry.name })}`);
+    <dialog class="sheet field-sheet" id="alias-dialog" aria-labelledby="alias-title">
+      <div class="sheet-head">
+      <h2 id="alias-title">Another name for ${entry.name}</h2>
+        <button type="button" id="alias-cancel" class="sheet-x" aria-label="Close" title="Close">${crossIcon}</button>
+      </div>
+      <form class="form" id="alias-form">
+        <input type="text" name="alias" maxlength="60" required autocomplete="off"
+          placeholder="e.g. Allegra" aria-labelledby="alias-title">
+        <div class="actions">
+          <button class="btn primary" type="submit">Add name</button>
+        </div>
+      </form>
+    </dialog>
+  `);
+
+  $$('[data-stage]').forEach((btn) => btn.addEventListener('click', () => {
+    const m = media[Number(btn.dataset.stage)];
+    if (!m) return;
+    $('#media-stage').innerHTML = String(stageMedia(m, me));
+    $$('[data-stage]').forEach((b) => {
+      b.classList.toggle('is-on', b === btn);
+      b.setAttribute('aria-pressed', String(b === btn));
+    });
+  }));
+  $('#alias-add')?.addEventListener('click', () => {
+    $('#alias-form').reset();
+    $('#alias-dialog').showModal();
+    $('#alias-form input').focus();
+  });
+  $('#alias-cancel')?.addEventListener('click', () => $('#alias-dialog').close());
 
   wireLevelVote(entry);
-  wireFlagDialog({ kind: 'trick', name: entry.name });
+  $$('[data-request-field]').forEach((btn) => btn.addEventListener('click', () =>
+    entryRequestDialog(entry, btn.dataset.requestField, parts)));
   wireMedia({ parent: { entryId: entry.id }, rows: media, refresh: () => route({ keepScroll: true }) });
 
   $('#alias-form')?.addEventListener('submit', (e) => {
     e.preventDefault();
     const data = new FormData(e.target);
     attempt(async () => {
-      const alias = await store.addEntryAlias(entry.id, data.get('alias'));
+      await store.addEntryAlias(entry.id, data.get('alias'));
+      $('#alias-dialog').close();
       await route({ keepScroll: true });
     });
   });
 
   $$('[data-drop-alias]').forEach((btn) => btn.addEventListener('click', () => attempt(async () => {
     await store.removeEntryAlias(btn.dataset.dropAlias);
-    toast('That name is off the trick.');
     await route({ keepScroll: true });
   })));
 }
@@ -3268,18 +3412,112 @@ async function viewUser(id) {
 /* Anyone can ask an admin to look at a studio or a trick. A flag is not a second queue: it goes
  * through the same support message road as the contact form, so it lands in the support inbox and
  * the admin email, with the page it came from in the body. */
+/* A trick belongs to everybody, so a change to it is a request: the same small overlay a move's
+ * field opens, filled with what the trick says now, and Send request posts the difference to the
+ * admins through the support inbox, the way Request edit always has. */
+const ENTRY_REQUESTS = {
+  name: { title: 'Suggest a new name', kind: 'text' },
+  entries: { title: 'Suggest entries', kind: 'tags', placeholder: 'How you get in, e.g. Front hook' },
+  exits: { title: 'Suggest exits', kind: 'tags', placeholder: 'How you get out, e.g. Floor sit' },
+  combos: { title: 'Suggest combos', kind: 'tags', placeholder: 'Moves it flows into' },
+};
+
+function entryRequestDialog(entry, field, parts) {
+  const admin = store.currentUser()?.isAdmin && field === 'name';
+  const spec = admin ? { title: 'Rename trick', kind: 'text' } : ENTRY_REQUESTS[field];
+  if (!spec) return;
+  const current = spec.kind === 'tags' ? parts[field].map((it) => it.text) : [entry.name];
+  let dialog = $('#entry-request-dialog');
+  if (!dialog) {
+    document.body.insertAdjacentHTML('beforeend',
+      '<dialog class="sheet field-sheet" id="entry-request-dialog" aria-labelledby="entry-request-title"></dialog>');
+    dialog = $('#entry-request-dialog');
+  }
+  dialog.innerHTML = String(html`
+    <div class="sheet-head">
+      <h2 id="entry-request-title">${spec.title}</h2>
+      <button type="button" class="sheet-x" id="entry-request-x" aria-label="Close" title="Close">${crossIcon}</button>
+    </div>
+    ${admin ? '' : html`<p class="muted subnote">${entry.name} is shared by everybody, so an admin looks at this before it changes.</p>`}
+    <form class="form" id="entry-request-form">
+      ${spec.kind === 'text'
+        ? html`<input type="text" id="entry-request-name" maxlength="60" required autocomplete="off"
+            value="${entry.name}" aria-labelledby="entry-request-title">`
+        : html`<div class="tag-input" id="entry-request-tags" role="group" aria-labelledby="entry-request-title"></div>`}
+      ${admin ? '' : html`<label class="field"><span class="label">Anything the admins should know? <small>(optional)</small></span>
+        <textarea id="entry-request-note" rows="3" maxlength="1000"></textarea></label>`}
+      <div class="actions">
+        <button class="btn primary" type="submit">${admin ? 'Save' : 'Send request'}</button>
+      </div>
+    </form>`);
+
+  const getTags = spec.kind === 'tags'
+    ? tagInput($('#entry-request-tags', dialog), current, { label: field, placeholder: spec.placeholder })
+    : null;
+  $('#entry-request-x', dialog).addEventListener('click', () => dialog.close());
+  const form = $('#entry-request-form', dialog);
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const note = $('#entry-request-note', dialog)?.value.trim() ?? '';
+    let change = '';
+    if (admin) {
+      const next = $('#entry-request-name', dialog).value.trim();
+      if (!next || next === entry.name) { dialog.close(); return; }
+      attempt(async () => {
+        await store.renameEntry(entry.id, next);
+        dialog.close();
+        await route({ keepScroll: true });
+      });
+      return;
+    }
+    if (spec.kind === 'text') {
+      const next = $('#entry-request-name', dialog).value.trim();
+      if (!next || next === entry.name) { dialog.close(); return; }
+      change = `Rename "${entry.name}" to "${next}".`;
+    } else {
+      const next = getTags();
+      const added = next.filter((t) => !current.some((c) => c.toLowerCase() === t.toLowerCase()));
+      const removed = current.filter((c) => !next.some((t) => t.toLowerCase() === c.toLowerCase()));
+      if (!added.length && !removed.length && !note) { dialog.close(); return; }
+      change = [
+        added.length ? `Add to ${field}: ${added.join(', ')}` : '',
+        removed.length ? `Remove from ${field}: ${removed.join(', ')}` : '',
+      ].filter(Boolean).join('\n');
+    }
+    const button = form.querySelector('button[type="submit"]');
+    button.disabled = true;
+    attempt(async () => {
+      try {
+        const username = store.currentUser()?.username ?? 'a member';
+        await store.sendSupportMessage({
+          name: username,
+          email: store.myEmail(),
+          subject: `Edit request for trick: ${entry.name} (${field})`.slice(0, 120),
+          message: `${change}${note ? `\n\nNote: ${note}` : ''}\n\nPage: ${location.href}\nRequested by: @${username}`.slice(0, 4000),
+          website: '',
+        });
+        dialog.close();
+        toast('Request sent to the admins.');
+      } finally { button.disabled = false; }
+    });
+  });
+  dialog.showModal();
+  (spec.kind === 'text' ? $('#entry-request-name', dialog) : $('#entry-request-tags .tag-text', dialog))?.focus();
+}
+
 function flagDialog({ kind, name }) {
   return html`<dialog class="sheet" id="flag-dialog" aria-labelledby="flag-title">
     <form class="form" id="flag-form">
+      <div class="sheet-head">
       <h2 id="flag-title">Request an edit to this ${kind}</h2>
-      <p class="muted subnote">Tell an admin what needs changing. It goes to the support inbox.</p>
+        <button type="button" data-flag-cancel class="sheet-x" aria-label="Close" title="Close">${crossIcon}</button>
+      </div>
       <label class="field"><span>${kind === 'studio' ? 'Studio' : 'Trick'}: ${name}</span>
         <textarea name="comment" rows="5" maxlength="2000" minlength="10" required
           placeholder="Wrong name, wrong account, something that should not be here..."></textarea>
       </label>
       <div class="actions">
-        <button class="btn primary" type="submit">Send to admins</button>
-        <button class="btn" type="button" data-flag-cancel>Cancel</button>
+        <button class="btn primary" type="submit">Submit</button>
       </div>
     </form>
   </dialog>`;
@@ -3328,6 +3566,7 @@ async function viewStudio(id) {
   if (!studio) return notFound('That studio is not in the list.');
   setTitle(studio.name);
 
+  const me = store.currentUser();
   const members = await store.membersAtStudio(studio.id).catch(() => []);
   const handle = studio.instagram;
   const instagramReady = store.studioInstagramEnabled();
@@ -3342,8 +3581,11 @@ async function viewStudio(id) {
           <p class="muted">${studio.city ?? 'City not given'}</p>
         </div>
       </div>
-      <button type="button" class="icon-btn plain request-edit" data-flag-open
-        title="Request edit" aria-label="Request an edit to ${studio.name}">${pencilIcon}</button>
+      ${me.isAdmin
+        ? html`<button type="button" class="icon-btn plain request-edit" id="studio-edit-open"
+            title="Edit studio" aria-label="Edit ${studio.name}">${pencilIcon}</button>`
+        : html`<button type="button" class="icon-btn plain request-edit" data-flag-open
+            title="Request edit" aria-label="Request an edit to ${studio.name}">${pencilIcon}</button>`}
     </div>
 
     <h2 class="subhead">Instagram</h2>
@@ -3360,17 +3602,33 @@ async function viewStudio(id) {
               aria-label="Add an Instagram account for ${studio.name}"
               title="Add Instagram">${plusIcon}</button>`}
       </div>
-      <form class="form card studio-instagram-form" id="studio-instagram-form" hidden>
-        <label class="field"><span>Instagram handle</span>
-          <input type="text" name="handle" maxlength="60" autocapitalize="none" spellcheck="false"
-            placeholder="@thestudio" value="${handle ?? ''}" required>
-          <small>Just the part after the @. Any member can change this.</small></label>
-        <div class="actions">
-          <button class="btn primary" type="submit">Save</button>
-          <button class="btn" type="button" data-instagram-cancel>Cancel</button>
-          ${handle ? html`<button class="btn danger" type="button" data-instagram-remove>Remove</button>` : ''}
+      <dialog class="sheet field-sheet" id="studio-instagram-dialog" aria-labelledby="studio-instagram-title">
+        <div class="sheet-head">
+          <h2 id="studio-instagram-title">Instagram for ${studio.name}</h2>
+          <button type="button" class="sheet-x" data-instagram-cancel aria-label="Close" title="Close">${crossIcon}</button>
         </div>
-      </form>`}
+        <form class="form" id="studio-instagram-form">
+          <input type="text" name="handle" maxlength="60" autocapitalize="none" spellcheck="false"
+            placeholder="@thestudio" value="${handle ?? ''}" required aria-labelledby="studio-instagram-title">
+          <div class="actions">
+            <button class="btn primary" type="submit">Save</button>
+            ${handle ? html`<button class="btn-text danger" type="button" data-instagram-remove>${trashIcon}<span>Remove</span></button>` : ''}
+          </div>
+        </form>
+      </dialog>`}
+    ${me.isAdmin ? html`<dialog class="sheet field-sheet" id="studio-edit-dialog" aria-labelledby="studio-edit-title">
+      <div class="sheet-head">
+        <h2 id="studio-edit-title">Edit studio</h2>
+        <button type="button" class="sheet-x" id="studio-edit-x" aria-label="Close" title="Close">${crossIcon}</button>
+      </div>
+      <form class="form" id="studio-edit-form">
+        <label class="field"><span class="label">Name</span>
+          <input type="text" name="name" maxlength="80" required autocomplete="off" value="${studio.name}"></label>
+        <label class="field"><span class="label">City</span>
+          <input type="text" name="city" maxlength="80" autocomplete="off" value="${studio.city ?? ''}"></label>
+        <div class="actions"><button class="btn primary" type="submit">Save</button></div>
+      </form>
+    </dialog>` : ''}
 
     <h2 class="subhead">${plural(members.length, 'member')}</h2>
     ${members.length ? html`<div class="studio-members" role="group" aria-label="Studio members">
@@ -3381,24 +3639,40 @@ async function viewStudio(id) {
     ${flagDialog({ kind: 'studio', name: studio.name })}
   `);
 
+  const instagramDialog = $('#studio-instagram-dialog');
   const instagramForm = $('#studio-instagram-form');
   const openInstagram = () => {
-    if (!instagramForm) return;
-    instagramForm.hidden = false;
+    if (!instagramDialog) return;
+    instagramDialog.showModal();
     instagramForm.querySelector('input[name="handle"]').focus();
   };
   $('[data-instagram-add]')?.addEventListener('click', openInstagram);
   $('[data-instagram-edit]')?.addEventListener('click', openInstagram);
-  $('[data-instagram-cancel]')?.addEventListener('click', () => { instagramForm.hidden = true; });
+  $('[data-instagram-cancel]')?.addEventListener('click', () => instagramDialog.close());
 
   instagramForm?.addEventListener('submit', (e) => {
     e.preventDefault();
     const input = e.target.querySelector('input[name="handle"]');
     attempt(async () => {
-      const saved = await store.setStudioInstagram(studio.id, input.value);
-      toast(saved
-        ? `@${saved} is listed for ${studio.name}.`
-        : `The Instagram account is off ${studio.name}.`);
+      await store.setStudioInstagram(studio.id, input.value);
+      instagramDialog.close();
+      await route({ keepScroll: true });
+    });
+  });
+
+  /* An admin corrects the studio itself; everybody else asks through Request edit. */
+  const editDialog = $('#studio-edit-dialog');
+  $('#studio-edit-open')?.addEventListener('click', () => {
+    editDialog.showModal();
+    $('#studio-edit-form input[name="name"]').focus();
+  });
+  $('#studio-edit-x')?.addEventListener('click', () => editDialog.close());
+  $('#studio-edit-form')?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const data = new FormData(e.target);
+    attempt(async () => {
+      await store.updateStudio(studio.id, { name: data.get('name'), city: data.get('city') });
+      editDialog.close();
       await route({ keepScroll: true });
     });
   });
@@ -3413,7 +3687,7 @@ async function viewStudio(id) {
     });
     if (!yes) return;
     await store.setStudioInstagram(studio.id, '');
-    toast(`The Instagram account is off ${studio.name}.`);
+    instagramDialog?.close();
     await route({ keepScroll: true });
   }));
 
@@ -3577,6 +3851,16 @@ async function viewAccount() {
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
+    /* The rules are only shown when a photo breaks them, next to the circle that was pressed. */
+    const refused = $('#avatar-refused');
+    const allowed = /^image\/(jpeg|png|webp|gif)$/.test(file.type);
+    const fits = file.size <= store.MAX_AVATAR_BYTES;
+    if (!allowed || !fits) {
+      refused.textContent = `${!allowed ? 'That file is not a photo we can use.' : `That photo is ${(file.size / 1048576).toFixed(1)} MB.`} Use a JPG, PNG, WebP or GIF, up to ${megabytes(store.MAX_AVATAR_BYTES)} MB.`;
+      refused.hidden = false;
+      return;
+    }
+    refused.hidden = true;
     attempt(async () => {
       await store.uploadAvatar(file);
       /* Clearing this before the route matters: `close` is delivered in a later task, so a redraw
@@ -3788,7 +4072,10 @@ function profileEditor(me, thisYear) {
   const studios = store.studiosEnabled() ? store.listStudios() : null;
   return html`
     <dialog class="sheet" id="profile-dialog" aria-labelledby="profile-title">
+      <div class="sheet-head">
       <h2 id="profile-title">Edit profile</h2>
+        <button type="button" id="profile-cancel" class="sheet-x" aria-label="Close" title="Close">${crossIcon}</button>
+      </div>
 
       <form class="form" id="profile-form">
         <div class="set-block">
@@ -3846,20 +4133,20 @@ function profileEditor(me, thisYear) {
 
         <div class="actions">
           <button type="submit" class="btn primary">Save</button>
-          <button type="button" class="btn" id="profile-cancel">Cancel</button>
         </div>
       </form>
     </dialog>
 
     <dialog class="sheet" id="avatar-dialog" aria-labelledby="avatar-title">
       <form class="form" id="avatar-form">
+        <div class="sheet-head">
         <h2 id="avatar-title">Change avatar</h2>
-        <div class="avatar-upload">
-          <input type="file" id="avatar-file" accept="image/*" hidden>
-          <button type="button" class="btn small" id="avatar-upload">Upload a photo</button>
-          <span class="muted upload-note">JPG, PNG, WebP or GIF, up to ${megabytes(store.MAX_AVATAR_BYTES)} MB.</span>
+          <button type="button" id="avatar-cancel" class="sheet-x" aria-label="Close" title="Close">${crossIcon}</button>
         </div>
+        <input type="file" id="avatar-file" accept="image/*" hidden>
         <div class="avatar-picker" role="group" aria-labelledby="avatar-title">
+          <button type="button" class="avatar-opt avatar-opt-upload" id="avatar-upload"
+            aria-label="Upload a photo" title="Upload a photo"><span class="avatar avatar-md avatar-upload-disc">${cameraIcon}</span></button>
           ${store.isUploadedAvatar(me.avatar) ? html`
             <button type="button" class="avatar-opt" data-avatar="${me.avatar}" aria-pressed="true"
               aria-label="My uploaded photo">${avatarOf({ avatar: me.avatar }, 'avatar-md')}</button>` : ''}
@@ -3869,9 +4156,9 @@ function profileEditor(me, thisYear) {
           <button type="button" class="avatar-opt" data-avatar="" aria-pressed="${!me.avatar}"
             aria-label="My initial">${avatarOf({ username: me.username }, 'avatar-md')}</button>
         </div>
+        <p class="upload-refused" id="avatar-refused" role="alert" hidden></p>
         <div class="actions">
           <button type="submit" class="btn primary">Save avatar</button>
-          <button type="button" class="btn" id="avatar-cancel">Cancel</button>
         </div>
       </form>
     </dialog>`;
@@ -3901,9 +4188,11 @@ function viewSettings() {
 
       <section class="set-card">
         <h2 class="set-title">Your data</h2>
-        <p class="set-help">Moves, notes, entries, exits, collections, and media as one JSON file.</p>
+        <p class="set-help">Every move you have logged, with its notes, entries, exits, combos and
+          collections, as a document you can read, print or keep.</p>
         <div class="set-actions">
-          <button type="button" class="btn" id="export">Download my moves (JSON)</button>
+          <button type="button" class="btn" id="export-pdf">Download my data (PDF)</button>
+          <button type="button" class="btn-text" id="export">JSON file</button>
         </div>
       </section>
 
@@ -3923,6 +4212,10 @@ function viewSettings() {
     applyTheme(btn.dataset.themePick);
     $$('[data-theme-pick]').forEach((other) =>
       other.setAttribute('aria-pressed', String(other === btn)));
+  }));
+
+  $('#export-pdf').addEventListener('click', () => attempt(async () => {
+    printReport(dataReport(await store.exportMine()), `mypolemagazine-${me.username}`);
   }));
 
   $('#export').addEventListener('click', () => {
@@ -4008,6 +4301,86 @@ function viewSupport() {
   });
 }
 
+//---------- your data, readable ----------
+
+/* Download my data as a person would want to read it: a printable document, not a JSON file. It is
+ * drawn into a hidden frame and handed to the browser's print dialog, whose "Save as PDF" makes the
+ * file (on an iPhone: Print, then Share, then Save to Files). No PDF library is needed, the text stays
+ * selectable, and it works offline. */
+function dataReport(data) {
+  const moves = [...(data.moves ?? [])].sort((a, b) => a.name.localeCompare(b.name));
+  const statusOf = (v) => (store.STATUSES.find((st) => st.value === v) ?? store.STATUSES[0]).label;
+  const count = (v) => moves.filter((m) => (m.status ?? 'goal') === v).length;
+  const list = (items) => (items?.length ? items.join(', ') : '');
+  const day = (iso) => (iso ? new Date(iso).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' }) : '');
+  const fact = (label, value) => (value ? html`<div class="fact"><dt>${label}</dt><dd>${value}</dd></div>` : '');
+
+  return html`<!doctype html><html lang="en"><head><meta charset="utf-8">
+<title>myPoleMagazine - ${data.username}</title>
+<style>
+  @page { size: A4; margin: 18mm 16mm; }
+  * { box-sizing: border-box; }
+  body { margin: 0; color: #2c2a33; font: 10.5pt/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .brand { font: 700 13pt/1 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; }
+  .brand em { color: #d1006a; font-weight: 400; }
+  h1 { margin: 14px 0 2px; font: 700 24pt/1.1 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; }
+  .meta { margin: 0; color: #6b6773; }
+  .summary { display: flex; gap: 22px; margin: 16px 0 6px; padding: 10px 0; border-top: 1px solid #e3e1e8; border-bottom: 1px solid #e3e1e8; }
+  .summary b { display: block; font-size: 15pt; }
+  .summary span { color: #6b6773; font-size: 9pt; }
+  .move { padding: 12px 0; border-bottom: 1px solid #e3e1e8; break-inside: avoid; page-break-inside: avoid; }
+  .move h2 { margin: 0 0 2px; font: 700 13pt/1.3 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .line { margin: 0 0 6px; color: #6b6773; }
+  dl { margin: 0; display: grid; gap: 3px; }
+  .fact { display: grid; grid-template-columns: 30mm 1fr; gap: 8px; }
+  dt { color: #6b6773; font-size: 8pt; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; padding-top: 2px; }
+  dd { margin: 0; }
+  .notes { white-space: pre-wrap; }
+  .empty { color: #6b6773; padding: 20px 0; }
+  footer { margin-top: 14px; color: #8a8692; font-size: 8.5pt; }
+</style></head><body>
+  <div class="brand"><em>my</em>PoleMagazine</div>
+  <h1>${data.username}'s moves</h1>
+  <p class="meta">Exported ${day(data.exportedAt)}</p>
+  <div class="summary">
+    <div><b>${moves.length}</b><span>moves logged</span></div>
+    ${store.STATUSES.map((st) => html`<div><b>${count(st.value)}</b><span>${st.label.toLowerCase()}</span></div>`)}
+  </div>
+  ${moves.length ? moves.map((m) => html`<section class="move">
+    <h2>${m.name}</h2>
+    <p class="line">${[store.difficultyLabel(m.difficulty), statusOf(m.status),
+      m.achievedAt ? `achieved ${day(m.achievedAt)}` : ''].filter(Boolean).join(' · ')}</p>
+    <dl>
+      ${fact('Dictionary', m.dictionaryEntry ?? '')}
+      ${fact('Collections', list(m.collections))}
+      ${fact('Entries', list(m.entries))}
+      ${fact('Exits', list(m.exits))}
+      ${fact('Combos', list(m.combos))}
+      ${m.notes ? html`<div class="fact"><dt>Notes</dt><dd class="notes">${m.notes}</dd></div>` : ''}
+    </dl>
+  </section>`) : html`<p class="empty">No moves logged yet.</p>`}
+  <footer>myPoleMagazine · ${moves.length} ${moves.length === 1 ? 'move' : 'moves'}</footer>
+</body></html>`;
+}
+
+function printReport(doc, title) {
+  $('#print-frame')?.remove();
+  const frame = document.createElement('iframe');
+  frame.id = 'print-frame';
+  frame.title = 'Your data';
+  frame.setAttribute('aria-hidden', 'true');
+  frame.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden';
+  frame.srcdoc = String(doc);
+  frame.addEventListener('load', () => {
+    /* The PDF's file name comes from the page title while the dialog is open. */
+    const was = document.title;
+    document.title = title;
+    try { frame.contentWindow.focus(); frame.contentWindow.print(); }
+    finally { setTimeout(() => { document.title = was; }, 1000); }
+  }, { once: true });
+  document.body.append(frame);
+}
+
 //---------- support inbox ----------
 
 async function viewSupportInbox() {
@@ -4026,11 +4399,7 @@ async function viewSupportInbox() {
       <div><p class="eyebrow">Support</p><h1>Support inbox</h1></div>
       <span class="count">${waiting}</span>
     </div>
-    <p class="lede">Everything sent to support - the contact form, and flags from studio and trick
-      pages - newest first${!waiting ? '.' : ` - ${plural(waiting, 'message')} still to deal with.`}</p>
-    ${note ? html`<div class="empty"><h3>Support inbox is not set up</h3><p>${note}</p></div>` : ''}
-    ${!note && unsent ? html`<p class="muted subnote">${plural(unsent, 'message')} never reached an
-      inbox by email. They are here, which is the point of keeping them.</p>` : ''}
+
     ${note ? '' : messages.length ? html`<ul class="list">
       ${messages.map((m) => html`
         <li class="row support-row">
@@ -4041,7 +4410,7 @@ async function viewSupportInbox() {
               ${dateText(m.createdAt)}</span>
             <div class="notes">${m.message}</div>
             <span class="muted fineprint">${m.emailed
-              ? 'Emailed on its way in' : `Not emailed: ${m.emailError || 'email is switched off'}`}</span>
+              ? 'Also sent to mayato223@gmail.com' : `Not emailed: ${m.emailError || 'email is switched off'}`}</span>
           </div>
           <div class="actions">
             <button type="button" class="btn small ${m.handled ? '' : 'primary'}" data-handled="${m.id}"
@@ -4049,14 +4418,12 @@ async function viewSupportInbox() {
               aria-pressed="${m.handled ? 'true' : 'false'}">${m.handled ? 'Handled' : 'Mark handled'}</button>
           </div>
         </li>`)}
-    </ul>` : html`<div class="empty"><h3>No messages</h3><p>Nothing has come in through support
-      yet.</p></div>`}
+    </ul>` : html`<div class="empty"><h3>No messages</h3></div>`}
   `);
 
   $$('[data-handled]').forEach((btn) => btn.addEventListener('click', () => attempt(async () => {
     const handled = btn.dataset.state === 'yes';
     await store.setSupportMessageHandled(btn.dataset.handled, handled);
-    toast(handled ? 'Marked as handled.' : 'Back in the waiting list.');
     await route({ keepScroll: true });
   })));
 }
@@ -4359,13 +4726,15 @@ function journalDrawer() {
       </div>
       <form class="journal-compose" id="journal-form">
         ${dateField({ id: 'journal-date', name: 'date', value: localDay(), label: 'Date of this entry' })}
-        <textarea name="body" id="journal-body" rows="4" maxlength="2000" required
-          aria-label="What did you work on?" placeholder="What did you work on?"></textarea>
+        <textarea name="body" id="journal-body" rows="4" maxlength="2000"
+          aria-label="What did you work on?" placeholder="What did you work on?"
+          aria-describedby="journal-error"></textarea>
+        <p class="journal-error" id="journal-error" role="alert" hidden>Write what you worked on, or add a photo or video.</p>
         <ul class="file-list" id="journal-file-list"></ul>
         <input type="file" id="journal-files" accept="image/*,video/*" multiple hidden>
         <div class="journal-compose-bar">
           <button type="button" class="icon-btn plain" id="journal-files-add"
-            aria-label="Add photo or video" title="Add photo or video (up to ${megabytes(store.MAX_UPLOAD_BYTES)} MB)">${cameraIcon}</button>
+            aria-label="Add photo or video" title="Add photo or video">${cameraIcon}</button>
           <button type="submit" class="btn primary small">Add entry</button>
         </div>
       </form>
@@ -4381,6 +4750,12 @@ function checkJournalDate(value) {
   return value;
 }
 
+function showJournalError(on) {
+  $('#journal-error').hidden = !on;
+  $('#journal-form').classList.toggle('has-error', on);
+  $('#journal-body').setAttribute('aria-invalid', on ? 'true' : 'false');
+}
+
 function mountJournal() {
   if ($('#journal-drawer')) return;
   document.body.insertAdjacentHTML('beforeend', String(journalDrawer()));
@@ -4392,24 +4767,32 @@ function mountJournal() {
     e.preventDefault();
     const body = $('#journal-body').value;
     const files = [...journalPicked];
+    /* Text is optional when a photo or video comes with the entry; with neither there is nothing to
+     * log, and the box says so in place rather than in a toast. */
+    if (!body.trim() && !files.length) {
+      showJournalError(true);
+      $('#journal-body').focus();
+      return;
+    }
+    showJournalError(false);
     attempt(async () => {
       const date = checkJournalDate($('#journal-date').value);
-      const entry = await store.addJournalEntry({ date, body });
-      let attached = 0;
+      const entry = await store.addJournalEntry({ date, body, withMedia: files.length > 0 });
       let failed = null;
       for (const file of files) {
-        try { await store.uploadJournalMedia(file, entry.id); attached += 1; }
+        try { await store.uploadJournalMedia(file, entry.id); }
         catch (err) { failed = { file, err }; break; }
       }
       journalPicked = [];
       $('#journal-form').reset();
       $('#journal-date').value = localDay();
       drawJournalPicked();
+      /* The new entry appearing in the list is the confirmation; only a failed upload is said aloud. */
       if (failed) toast(`${failed.file.name}: ${failed.err.message}`, true);
-      else toast(attached ? `Logged with ${plural(attached, 'file')}.` : 'Logged in your journal.');
       await drawJournal();
     });
   });
+  $('#journal-body').addEventListener('input', () => showJournalError(false));
   $('#journal-files-add').addEventListener('click', () => $('#journal-files').click());
   $('#journal-files').addEventListener('change', (e) => {
     const files = [...e.target.files];
@@ -4418,6 +4801,7 @@ function mountJournal() {
     if (tooBig.length) {
       toast(`${tooBig.map((f) => f.name).join(', ')} is over the ${megabytes(store.MAX_UPLOAD_BYTES)} MB limit.`, true);
     }
+    if (files.length) showJournalError(false);
     journalPicked = journalPicked.concat(files.filter((f) => f.size <= store.MAX_UPLOAD_BYTES));
     drawJournalPicked();
   });
@@ -4500,7 +4884,7 @@ const journalEntry = (e) => (journalEditing === e.id ? html`
       <button type="button" class="icon-btn plain" data-journal-edit="${e.id}"
         title="Edit entry" aria-label="Edit the entry from ${dayLabel(e.date)}">${pencilIcon}</button>
     </div>
-    <p class="journal-entry-body">${e.body}</p>
+    ${e.body ? html`<p class="journal-entry-body">${e.body}</p>` : ''}
     ${journalMedia(e.media)}
   </li>`);
 

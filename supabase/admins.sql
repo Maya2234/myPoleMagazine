@@ -314,6 +314,13 @@ create policy dictionary_entries_admin_update on public.dictionary_entries for u
   using (public.is_admin())
   with check (public.is_admin());
 
+/* Admins correct a studio's name or city (Nov 2026). The member who added a studio could already
+ * fix their own typo through studios_update_own in studios.sql; this lets an admin fix anybody's. */
+drop policy if exists studios_admin_update on public.studios;
+create policy studios_admin_update on public.studios for update to authenticated
+  using (public.is_admin())
+  with check (public.is_admin());
+
 drop policy if exists dictionary_entries_admin_delete on public.dictionary_entries;
 create policy dictionary_entries_admin_delete on public.dictionary_entries for delete to authenticated
   using (public.is_admin());

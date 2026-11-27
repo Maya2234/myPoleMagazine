@@ -23,8 +23,14 @@ create table if not exists public.journal_entries (
   entry_date date not null,
   body text not null,
   created_at timestamptz not null default now(),
-  constraint journal_entries_body_len check (char_length(body) between 1 and 2000)
+  constraint journal_entries_body_len check (char_length(body) between 0 and 2000)
 );
+
+/* An entry can be only a photo or a clip (Nov 2026), so the text may now be empty. A table made
+ * before that keeps the old 1-character minimum; this swaps it, and re-running the file is safe. */
+alter table public.journal_entries drop constraint if exists journal_entries_body_len;
+alter table public.journal_entries add constraint journal_entries_body_len
+  check (char_length(body) between 0 and 2000);
 
 create index if not exists journal_entries_user_day_idx
   on public.journal_entries (user_id, entry_date desc, created_at desc);

@@ -745,7 +745,16 @@ export async function setStatus(id, status) {
     achieved_at: next === 'achieved' ? (old?.achieved_at ?? now()) : null,
     updated_at: now(),
   };
-  const saved = must(await supabase.from('moves').update(row).eq('id', id).select(MOVE_SELECT).maybeSingle());
+  let saved;
+  try {
+    saved = must(await supabase.from('moves').update(row).eq('id', id).select(MOVE_SELECT).maybeSingle());
+  } catch (err) {
+    /* The database was set up before Needs review existed and still only allows the first three. */
+    if (/moves_status_check/.test(err.message)) {
+      throw new Error('Needs review is not switched on for this project yet: run supabase/move-status.sql in the Supabase SQL editor, then try again.');
+    }
+    throw err;
+  }
   if (!saved) throw new Error('You can only edit your own moves.');
   return toMove(saved);
 }
@@ -1234,6 +1243,23 @@ export async function listEntries() {
   return visible.map(toEntry).sort(byName);
 }
 
+/* An admin renaming a trick. The dictionary_entries_admin_update policy in admins.sql allows it. */
+export async function renameEntry(id, name) {
+  requireUser();
+  const clean = String(name ?? '').trim().slice(0, 60);
+  if (!clean) throw new Error('Give the trick a name.');
+  let row;
+  try {
+    row = must(await supabase.from('dictionary_entries').update({ name: clean }).eq('id', id).select().maybeSingle());
+  } catch (err) {
+    if (/duplicate key|unique/i.test(err.message)) throw new Error(`“${clean}” is already in the dictionary.`);
+    throw err;
+  }
+  if (!row) throw new Error('Only an admin can rename a trick.');
+  entryIndex.clear();
+  return toEntry(row);
+}
+
 export async function getEntry(id) {
   const row = must(await supabase.from('dictionary_entries').select('*').eq('id', id).maybeSingle());
   if (!row) return null;
@@ -1278,10 +1304,10 @@ export async function loadEntryIndex() {
  * account's moves are simply not in the answer, the same way they are not in the feed. */
 export async function entryParts(entryId) {
   requireUser();
-  if (!entryId) return { entries: [], exits: [] };
+  if (!entryId) return { entries: [], exits: [], combos: [] };
   let rows = [];
   try {
-    rows = must(await supabase.from('moves').select('entries, exits').eq('dictionary_entry_id', entryId));
+    rows = must(await supabase.from('moves').select('entries, exits, combos').eq('dictionary_entry_id', entryId));
   } catch (err) {
     throw new Error(/does not exist|schema cache|permission denied/i.test(err.message)
       ? 'The entries and exits of a trick could not be read: the moves table needs the two list columns this app already writes.'
@@ -1292,7 +1318,7 @@ export async function entryParts(entryId) {
    * one question. The first spelling seen is the one shown, because it is the one a member typed. */
   const tally = (list) => {
     const seen = new Map();
-    for (const raw of rows.flatMap((r) => (list === 'entries' ? r.entries : r.exits) ?? [])) {
+    for (const raw of rows.flatMap((r) => r[list] ?? [])) {
       const text = String(raw ?? '').trim().slice(0, 80);
       if (!text) continue;
       const key = text.toLowerCase();
@@ -1305,7 +1331,7 @@ export async function entryParts(entryId) {
     return [...seen.values()].sort((a, b) => b.count - a.count || a.text.localeCompare(b.text, undefined, { sensitivity: 'base' }));
   };
 
-  return { entries: tally('entries'), exits: tally('exits') };
+  return { entries: tally('entries'), exits: tally('exits'), combos: tally('combos') };
 };
 
 /* ---------- the other names a trick goes by ---------- */
@@ -1432,7 +1458,9 @@ export const difficultyLabel = (value) =>
  * them, so it lives here once instead of in each screen. */
 export const LEVELS = [
   { value: 'beginner', label: 'Beginner' },
+  { value: 'beginner-plus', label: 'Beginner+' },
   { value: 'intermediate', label: 'Intermediate' },
+  { value: 'intermediate-plus', label: 'Intermediate+' },
   { value: 'advanced', label: 'Advanced' },
 ];
 
@@ -1471,6 +1499,8 @@ async function loadLevels() {
 /* Synchronous, reads what loadLevels() filled. Always answers for all three levels, so a screen can
  * draw three bars without checking for gaps, and says lead: null when nobody has voted rather than
  * inventing a favourite. */
+export const LEVEL_MIN_VOTES = 6;
+
 export function entryLevel(entryId) {
   const tally = levelVotes.get(entryId);
   const counts = {};
@@ -1485,15 +1515,24 @@ export function entryLevel(entryId) {
 
   /* The level most members chose. A tie goes to the gentler answer, which is the more careful claim
    * to make about a trick. */
-  let lead = null;
-  for (const { value } of LEVELS) if (counts[value] > 0 && (!lead || counts[value] > counts[lead])) lead = value;
+  let top = null;
+  for (const { value } of LEVELS) if (counts[value] > 0 && (!top || counts[value] > counts[top])) top = value;
 
-  /* One number for sorting by level: 1 beginner, 2 intermediate, 3 advanced. null with no votes, so
-   * a sort can put the unrated tricks last instead of pretending they are easy. */
+  /* One number for sorting by level: 1 beginner up to 5 advanced. null with no votes, so a sort can
+   * put the unrated tricks last instead of pretending they are easy. */
   const rank = (value) => LEVELS.findIndex((l) => l.value === value) + 1;
   const average = total ? LEVELS.reduce((sum, { value }) => sum + rank(value) * counts[value], 0) / total : null;
 
-  return { counts, percents, total, mine: tally?.mine ?? null, lead, average };
+  /* The level the trick is shown at. A handful of votes is not an answer, so below LEVEL_MIN_VOTES a
+   * trick stays Unrated. From there: the level more than half the voters chose, and when no level
+   * has a majority, the average of all the votes rounded to the nearest step. */
+  let lead = null;
+  if (total >= LEVEL_MIN_VOTES) {
+    const majority = LEVELS.find(({ value }) => counts[value] * 2 > total)?.value;
+    lead = majority ?? LEVELS[Math.min(LEVELS.length, Math.max(1, Math.round(average))) - 1].value;
+  }
+
+  return { counts, percents, total, mine: tally?.mine ?? null, lead, top, average };
 }
 
 export const levelLabel = (value) => LEVELS.find((l) => l.value === value)?.label ?? '';
@@ -1951,6 +1990,27 @@ export async function addStudio({ name, city } = {}) {
   return studio;
 }
 
+/* An admin correcting a studio's name or city. Allowed by the studios_admin_update policy in
+ * supabase/admins.sql; anybody else is told to use Request edit instead. */
+export async function updateStudio(id, { name, city } = {}) {
+  requireUser();
+  const cleanName = String(name ?? '').trim().slice(0, 80);
+  const cleanCity = String(city ?? '').trim().slice(0, 80) || null;
+  if (cleanName.length < 2) throw new Error('Give the studio a name of at least two characters.');
+  let row;
+  try {
+    row = must(await supabase.from('studios').update({ name: cleanName, city: cleanCity })
+      .eq('id', id).select().maybeSingle());
+  } catch (err) {
+    if (/duplicate key|unique/i.test(err.message)) throw new Error('There is already a studio with that name in that city.');
+    throw new Error(explainStudios(err.message));
+  }
+  if (!row) throw new Error('Only an admin can change a studio. Run supabase/admins.sql if you are one and this still appears.');
+  const studio = toStudio(row);
+  studios = studios.map((s) => (s.id === id ? { ...s, ...studio } : s)).sort(byStudioName);
+  return studio;
+}
+
 /* Sets, changes or clears the one Instagram handle on a studio. The write is a function rather than
  * an UPDATE on the table because the column grant is table-wide: this way any member can change the
  * handle without being able to rename the studio or move it to another town.
@@ -2159,9 +2219,10 @@ function journalText(body) {
 }
 
 /* `date` is the dancer's own local day, YYYY-MM-DD, so the entry lands on the day they see. */
-export async function addJournalEntry({ date, body } = {}) {
+/* An entry may be a photo or a clip with nothing written: `withMedia` lets the text be empty then. */
+export async function addJournalEntry({ date, body, withMedia = false } = {}) {
   const user = requireUser();
-  const text = journalText(body);
+  const text = withMedia && !String(body ?? '').trim() ? '' : journalText(body);
   const day = journalDay(date);
   return toJournal(must(await supabase.from('journal_entries')
     .insert({ user_id: user.id, entry_date: day, body: text }).select().single()));

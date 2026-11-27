@@ -237,6 +237,15 @@ main { max-width: 820px; margin: 0 auto; padding: 24px 20px 72px; }
 #nav a[data-nav="home"] .nav-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 #nav a[data-nav="home"][aria-current="page"] { background: var(--accent); color: var(--bar); }
 #nav a[data-nav="home"][aria-current="page"]::after { display: none; }
+/* Account is the glossy person alone, on every screen: no word (a screen reader still reads it, and
+ * the tooltip says it), with the review count riding on its shoulder. */
+#nav a[data-nav="account"] { padding: 6px 10px; }
+#nav a[data-nav="account"] .nav-ico { display: inline-flex; }
+#nav a[data-nav="account"] .nav-ico svg { width: 26px; height: 26px; }
+#nav a[data-nav="account"] .nav-label {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+}
+#nav a[data-nav="account"] .pill { position: absolute; top: 0; right: 0; }
 #nav .pill {
   display: inline-block; min-width: 18px; padding: 0 5px;
   border-radius: 999px; background: var(--accent); color: var(--bar);
@@ -262,6 +271,8 @@ main { max-width: 820px; margin: 0 auto; padding: 24px 20px 72px; }
   #nav a[data-nav="home"] .nav-ico svg { width: 22px; height: 22px; }
   #nav a[data-nav="home"] .nav-label { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
   #nav a[data-nav="home"][aria-current="page"] { background: none; color: var(--accent); }
+  #nav a[data-nav="account"] .nav-ico svg { width: 30px; height: 30px; }
+  #nav a[data-nav="account"] .pill { top: 4px; left: calc(50% + 8px); right: auto; }
   #nav a[aria-current="page"] { color: var(--accent); }
   #nav a[aria-current="page"]::after { display: none; }
   #nav .pill {
@@ -358,6 +369,9 @@ p { max-width: 68ch; }
 .btn.danger { color: var(--danger); border-color: var(--danger); }
 .btn.danger:hover { background: var(--danger); border-color: var(--danger); color: var(--danger-ink); }
 .btn.small { min-height: 36px; padding: 0 14px; font-size: .85rem; }
+/* Follow and Following are one button in two states, so it keeps one width: wide enough for the
+ * longer word, so a click never nudges the row it sits in. */
+.btn[data-follow] { min-width: 108px; }
 .btn.block { width: 100%; }
 .btn[disabled] { opacity: .45; cursor: not-allowed; }
 .btn[disabled]:hover { border-color: var(--line); }
@@ -428,6 +442,10 @@ a.card:hover { border-color: var(--accent); }
  * as :has(.trick-card) rather than on the container, because what makes a card a preview is the
  * preview inside it, and every one of these is built by trickPreview(). */
 .card:has(.trick-card):hover { border-color: var(--accent); }
+/* In the add-a-goal sheet a row is only a choice, not a way into the move, so it has no hover edge
+ * and no pointer: the Add button on it is the one thing to press. */
+.card.pick-card:hover { border-color: var(--line); }
+.card.pick-card { cursor: default; }
 
 /* The whole card is the way into the move or the trick, not only the name inside it.
  *
@@ -533,14 +551,15 @@ a.card:hover { border-color: var(--accent); }
 }
 .status-goal     { background: var(--goal-bg);     color: var(--goal-fg); }
 .status-progress { background: var(--progress-bg); color: var(--progress-fg); }
-.status-achieved { background: var(--achieved-bg); color: var(--achieved-fg); }
+/* Achieved is set like In progress: a chosen status is pink, whichever one it is. */
+.status-achieved { background: var(--progress-bg); color: var(--progress-fg); }
 .status-review   { background: var(--surface);     color: var(--accent-strong); box-shadow: inset 0 0 0 1.5px var(--accent); }
 /* The native arrow is swapped for a small chevron drawn in the pill's own colour, so the control
    reads as one shape with its text rather than as a grey box with a system arrow. */
 .status-pick select {
   appearance: none; -webkit-appearance: none; box-sizing: border-box;
   min-height: 32px; margin: 0; padding: 0 30px 0 14px; border: 0; border-radius: 999px; -webkit-border-radius: 999px;
-  background: transparent; color: inherit; cursor: pointer;
+  background: transparent; background-image: none; color: inherit; cursor: pointer;
   font: 600 .86rem/1 var(--sans); letter-spacing: .005em;
 }
 .status-pick select:focus-visible { outline: 2px solid currentColor; outline-offset: -3px; border-radius: 999px; }
@@ -570,7 +589,7 @@ a.card:hover { border-color: var(--accent); }
 
 .badge-goal     { background: var(--goal-bg);     color: var(--goal-fg); }
 .badge-progress { background: var(--progress-bg); color: var(--progress-fg); }
-.badge-achieved { background: var(--achieved-bg); color: var(--achieved-fg); }
+.badge-achieved { background: var(--progress-bg); color: var(--progress-fg); }
 .badge-review   { background: var(--surface);     color: var(--accent-strong); box-shadow: inset 0 0 0 1.5px var(--accent); }
 
 .tag {
@@ -760,6 +779,40 @@ input:focus, select:focus, textarea:focus {
   outline: 3px solid color-mix(in srgb, var(--accent) 28%, transparent); outline-offset: 0; border-color: var(--accent);
 }
 textarea { resize: vertical; min-height: 110px; }
+/* Dropdowns: the system arrow is replaced by a small chevron set in from the right edge, with room
+ * after it, so the control reads as one of the app's fields rather than a grey system box. */
+select {
+  appearance: none; -webkit-appearance: none; cursor: pointer;
+  padding-right: 46px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236b6773' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 18px center; background-size: 16px;
+}
+select:hover { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) select {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a8a8a8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  }
+}
+:root[data-theme="dark"] select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a8a8a8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+/* Where the browser lets the open list be styled too (Chrome 135+), it matches: a rounded panel with
+ * the chosen line in soft pink. Elsewhere the system list opens, which is fine. */
+@supports (appearance: base-select) {
+  select:not(.status-pick select) { appearance: base-select; }
+  select:not(.status-pick select)::picker-icon { display: none; }
+  select:not(.status-pick select)::picker(select) {
+    appearance: base-select; margin-top: 6px; padding: 6px;
+    border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface);
+    box-shadow: 0 14px 34px rgb(0 0 0 / 14%);
+  }
+  select:not(.status-pick select) option {
+    padding: 9px 12px; border-radius: 8px; color: var(--ink); cursor: pointer;
+  }
+  select:not(.status-pick select) option:hover { background: var(--surface-2); }
+  select:not(.status-pick select) option:checked { background: var(--accent-soft); color: var(--accent-strong); font-weight: 600; }
+  select:not(.status-pick select) option::checkmark { display: none; }
+}
 input::placeholder, textarea::placeholder { color: var(--muted); opacity: .75; }
 input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); }
 
@@ -826,8 +879,14 @@ input.hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 
 
 /* A support message in the inbox: what somebody wrote is a paragraph, not a line, so the row lines up
    at the top and the body gets a little air above it. */
-.support-row { align-items: flex-start; }
-.support-row .notes { margin-top: 8px; }
+/* A list straight under a page head starts under the head's own hairline, so it does not draw a
+ * second line of its own right beneath it. */
+.page-head + .list { border-top: 0; }
+.support-row { align-items: flex-start; gap: 20px; padding: 18px 0; }
+.support-row .row-main { display: grid; gap: 4px; flex: 1 1 auto; min-width: 0; }
+.support-row .notes { margin: 8px 0 2px; padding: 12px 16px; }
+.support-row .fineprint { margin: 0; }
+.support-row .actions { flex: none; margin: 0; }
 
 /* ---------- account & auth ---------- */
 
@@ -1116,6 +1175,15 @@ img.avatar-lg { padding: calc(10px * var(--avatar-scale)); }
   box-shadow: 0 24px 60px rgb(0 0 0 / 28%);
 }
 .sheet::backdrop { background: rgb(0 0 0 / .45); }
+/* A sheet that closes with an x in its top right rather than a Done button. */
+.sheet-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.sheet-x {
+  flex: none; display: inline-flex; align-items: center; justify-content: center;
+  width: 34px; height: 34px; margin: -6px -8px 0 0; padding: 0; border: 0; border-radius: 999px;
+  background: none; color: var(--muted); cursor: pointer; transition: background-color .15s ease, color .15s ease;
+}
+.sheet-x:hover { background: var(--surface-2); color: var(--ink); }
+.sheet-x svg { width: 18px; height: 18px; }
 .sheet h2 { margin: 0 0 6px; }
 /* A question about one thing is a sentence and two buttons, so it is narrower than a form's sheet.
    There is no positioning here on purpose: a modal <dialog> is centred in the top layer by the
@@ -1217,7 +1285,6 @@ img.avatar-lg { padding: calc(10px * var(--avatar-scale)); }
    pencil it is drawn without a panel behind it, so it is the icon that changes colour, not a box. */
 .request-edit { position: absolute; top: 0; right: 0; }
 
-.avatar-upload { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 12px 0 0; }
 .avatar-picker { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0 0; }
 .avatar-opt {
   padding: 3px; border: 2px solid transparent; border-radius: 50%;
@@ -1225,6 +1292,16 @@ img.avatar-lg { padding: calc(10px * var(--avatar-scale)); }
 }
 .avatar-opt:hover { border-color: var(--line); }
 .avatar-opt[aria-pressed="true"] { border-color: var(--accent); }
+/* Upload a photo is one more circle in the row, the same size as the avatars, with a camera in it. */
+.avatar-upload-disc {
+  display: inline-flex; align-items: center; justify-content: center;
+  border: 1.5px dashed var(--line); background: var(--surface-2); color: var(--muted);
+  transition: border-color .15s ease, color .15s ease;
+}
+.avatar-upload-disc svg { width: 26px; height: 26px; }
+.avatar-opt-upload:hover { border-color: transparent; }
+.avatar-opt-upload:hover .avatar-upload-disc { border-color: var(--accent); color: var(--accent-strong); }
+.upload-refused { margin: 10px 0 0; color: var(--danger); font-size: .88rem; }
 
 /* ---------- community ---------- */
 
@@ -1264,6 +1341,17 @@ img.avatar-lg { padding: calc(10px * var(--avatar-scale)); }
   font: 700 1.05rem/1 var(--sans); cursor: pointer;
 }
 .media-remove:hover { background: var(--danger); color: var(--danger-ink); }
+/* Delete on the big picture, for a file you uploaded: a dark pill in the corner, red under the pointer. */
+.stage-delete {
+  position: absolute; top: 10px; right: 10px; display: inline-flex; align-items: center; gap: 6px;
+  min-height: 32px; padding: 0 12px; border: 0; border-radius: 999px;
+  background: rgb(28 27 32 / .62); color: #fff; font: 600 .82rem/1 var(--sans); cursor: pointer;
+  transition: background-color .15s ease;
+}
+.stage-delete svg { width: 15px; height: 15px; }
+.stage-delete:hover, .stage-delete:focus-visible { background: var(--danger); color: var(--danger-ink); }
+.media-remove svg { width: 14px; height: 14px; }
+.media-remove { display: inline-flex; align-items: center; justify-content: center; }
 .upload-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 12px; }
 .upload-note { font-size: .8rem; }
 
@@ -1494,7 +1582,9 @@ img.avatar-lg { padding: calc(10px * var(--avatar-scale)); }
    thing on a dictionary row from being a chip about a trick nobody found hard. */
 .level-badge { background: var(--accent-soft); color: var(--accent-strong); }
 .badge.level-beginner     { background: var(--lvl1-bg); color: var(--lvl1-fg); }
+.badge.level-beginner-plus { background: var(--lvl1-bg); color: var(--lvl1-fg); box-shadow: inset 0 0 0 1px var(--lvl2-fill); }
 .badge.level-intermediate { background: var(--lvl2-bg); color: var(--lvl2-fg); }
+.badge.level-intermediate-plus { background: var(--lvl2-bg); color: var(--lvl2-fg); box-shadow: inset 0 0 0 1px var(--lvl2-fg); }
 .badge.level-advanced     { background: var(--lvl3-bg); color: var(--lvl3-fg); }
 
 /* Voting: the pills are the same .seg radio group the move form uses, so they need nothing here
@@ -1505,7 +1595,7 @@ img.avatar-lg { padding: calc(10px * var(--avatar-scale)); }
    so the question "how hard is this?" arrived looking like a broken row. Equal parts is complete at
    every width: a long word wraps inside its own pill, and because the row is a grid all three stay
    the same height when it does. */
-.level-pick .seg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
 .level-pick .seg label { display: flex; }
 .level-pick .seg label span { flex: 1; justify-content: center; padding: 0 8px; text-align: center; }
 .level-pick small { color: var(--muted); }
@@ -1549,16 +1639,27 @@ img.avatar-lg { padding: calc(10px * var(--avatar-scale)); }
    somebody has answered at all; see levelSection() in app.js. */
 .level-bars { display: grid; gap: 10px; margin: 16px 0 4px; }
 .level-row {
-  display: grid; grid-template-columns: 6.5rem 1fr 2.75rem 4.5rem;
-  align-items: center; gap: 10px; font-size: .85rem;
+  display: grid; grid-template-columns: 7rem 1fr 2.5rem;
+  align-items: center; gap: 12px; font-size: .85rem;
 }
+/* In the difficulty fold the rows are the vote: a whole row is pressable, and yours is pink. */
+.level-pick { display: grid; gap: 2px; margin: 0; padding: 0; border: 0; }
+.level-pick .level-row { position: relative; padding: 6px 8px; border-radius: 8px; cursor: pointer; }
+.level-pick .level-row:hover { background: var(--surface-2); }
+.level-pick .level-row input { position: absolute; opacity: 0; pointer-events: none; }
+.level-pick .level-row:focus-within { outline: 2px solid var(--focus); outline-offset: 0; }
+.level-pick .level-row.is-mine { background: var(--accent-soft); }
+.level-pick .level-row.is-mine .level-name { color: var(--accent-strong); }
+.level-pick .level-name { font-weight: 600; }
 .level-name { font-weight: 700; }
 .level-track {
-  display: block; height: 8px; border-radius: 999px; background: var(--surface-2); overflow: hidden;
+  display: block; height: 4px; border-radius: 999px; background: var(--surface-2); overflow: hidden;
 }
 .level-fill { display: block; height: 100%; border-radius: 999px; background: var(--muted); }
 .level-fill.level-beginner     { background: var(--lvl1-fill); }
+.level-fill.level-beginner-plus { background: color-mix(in srgb, var(--lvl1-fill) 50%, var(--lvl2-fill)); }
 .level-fill.level-intermediate { background: var(--lvl2-fill); }
+.level-fill.level-intermediate-plus { background: color-mix(in srgb, var(--lvl2-fill) 50%, var(--lvl3-fill)); }
 .level-fill.level-advanced     { background: var(--lvl3-fill); }
 .level-pct { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
 .level-count { white-space: nowrap; text-align: right; color: var(--muted); }
@@ -1646,7 +1747,12 @@ img.avatar-lg { padding: calc(10px * var(--avatar-scale)); }
 .move-row:focus-visible { outline-offset: -3px; border-radius: var(--radius); }
 .move-row-main { display: grid; gap: 1px; flex: 1 1 auto; min-width: 0; }
 .move-row-name { font-weight: 650; }
-.move-row-sub { color: var(--muted); font-size: .85rem; }
+.move-row-sub { color: var(--muted); font-size: .85rem; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.move-row-colls { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+.move-row-coll {
+  padding: 1px 8px; border: 1px solid var(--line); border-radius: 999px;
+  color: var(--muted); font-size: .74rem; font-weight: 600; line-height: 1.5; white-space: nowrap;
+}
 .move-row-sub:empty { display: none; }
 .move-row-chev { flex: none; display: inline-flex; color: var(--muted); }
 .move-row-chev svg { width: 16px; height: 16px; }
@@ -1742,6 +1848,18 @@ body.on-form .journal-fab { display: none; }
   color: var(--muted); font: 700 .72rem/1.3 var(--sans); letter-spacing: .12em; text-transform: uppercase;
 }
 .move-colls .chips { margin: 0; }
+/* The + at the end of the collections: a round outlined button the height of a chip. */
+.colls-add {
+  display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0;
+  border: 1px dashed var(--line); border-radius: 999px; background: none; color: var(--muted); cursor: pointer;
+  transition: border-color .15s ease, color .15s ease;
+}
+.colls-add:hover { border-color: var(--accent); color: var(--accent-strong); }
+.colls-add svg { width: 16px; height: 16px; }
+/* The field overlays: the box fills the sheet's width, and the notes box is a comfortable size. */
+.field-sheet .form { margin-top: 12px; }
+.field-sheet textarea { width: 100%; min-height: 150px; }
+.field-sheet .field-help { margin: 6px 0 0; }
 .move-colls .chip { background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); }
 .move-colls .chip:hover { box-shadow: inset 0 0 0 1px var(--accent); }
 @media (max-width: 480px) {
@@ -1763,6 +1881,13 @@ body.on-form .journal-fab { display: none; }
   overflow: hidden; text-overflow: ellipsis;
   transition: background-color .15s ease, color .15s ease, box-shadow .15s ease;
 }
+/* Four statuses do not fit across a phone, so there the track becomes two rows of two rather than
+ * cutting "Needs review" short. */
+@media (max-width: 520px) {
+  .segmented:has(> :nth-child(4)) {
+    grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); border-radius: 22px;
+  }
+}
 .segmented-opt:hover span { color: var(--ink); }
 .segmented-opt input:checked + span {
   background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgb(17 16 22 / 14%);
@@ -1770,7 +1895,7 @@ body.on-form .journal-fab { display: none; }
 .segmented-opt input:focus-visible + span { outline: 2px solid var(--focus); outline-offset: 1px; }
 /* The status a move is at, painted in the ramp so the answer reads the way it does in a list. */
 .segmented-opt input[value="progress"]:checked + span { background: var(--progress-bg); color: var(--progress-fg); }
-.segmented-opt input[value="achieved"]:checked + span { background: var(--achieved-bg); color: var(--achieved-fg); }
+.segmented-opt input[value="achieved"]:checked + span { background: var(--progress-bg); color: var(--progress-fg); }
 /* Needs review: the plain surface with a pink ring, so it reads as a flag rather than a stage. */
 .segmented-opt input[value="review"]:checked + span { background: var(--surface); color: var(--accent-strong); box-shadow: inset 0 0 0 1.5px var(--accent); }
 
@@ -1789,6 +1914,16 @@ body.on-form .journal-fab { display: none; }
   letter-spacing: .12em; text-transform: uppercase;
 }
 .detail-row dd { margin: 0; min-width: 0; }
+/* On your own move a filled row ends in a pencil that opens that field's overlay. */
+.detail-row:has(.row-edit) { grid-template-columns: 7.5rem minmax(0, 1fr) auto; }
+.row-edit { width: 32px; height: 32px; margin-top: 1px; }
+.row-edit svg { width: 16px; height: 16px; }
+@media (max-width: 480px) {
+  .detail-row:has(.row-edit) { grid-template-columns: minmax(0, 1fr) auto; }
+  .detail-row:has(.row-edit) dt { grid-column: 1; }
+  .detail-row:has(.row-edit) dd { grid-column: 1 / -1; grid-row: 2; }
+  .detail-row:has(.row-edit) .row-edit { grid-column: 2; grid-row: 1; margin-top: -6px; }
+}
 .detail-row .chips { margin: 0; }
 @media (max-width: 480px) {
   .detail-row { grid-template-columns: minmax(0, 1fr); gap: 8px; }
@@ -1981,6 +2116,9 @@ fieldset.field > legend.label + * { clear: both; }
 }
 .journal-compose textarea:focus, .journal-edit textarea:focus { outline: 0; }
 .journal-compose:focus-within, .journal-edit:focus-within { border-color: var(--accent); }
+/* Nothing written and nothing attached: the box turns red and says what it needs. */
+.journal-compose.has-error, .journal-compose.has-error:focus-within { border-color: var(--danger); }
+.journal-error { margin: -4px 2px 0; color: var(--danger); font-size: .85rem; font-weight: 600; }
 .journal-compose .date-field input, .journal-edit .date-field input { min-height: 36px; min-width: 0; }
 .journal-compose .file-list { margin: 0; }
 .journal-compose-bar { display: flex; align-items: center; gap: 8px; }
@@ -2012,6 +2150,7 @@ fieldset.field > legend.label + * { clear: both; }
 .stack.grouped > .card { border: 0; border-radius: 0; padding: 14px 16px; }
 .stack.grouped > .card + .card { border-top: 1px solid var(--line); }
 .stack.grouped > .card:hover { background: color-mix(in srgb, var(--surface-2) 60%, var(--surface)); }
+.stack.grouped > .card.pick-card:hover { background: var(--surface); }
 .stack.grouped > .card.reordering { border-radius: var(--radius); box-shadow: var(--shadow-float); background: var(--surface); }
 .stack.grouped > .empty { border: 0; border-radius: 0; }
 .stack.grouped:has(> .empty:only-child) { border-style: dashed; background: none; }
@@ -2100,7 +2239,7 @@ input.switch:checked::after { transform: translateX(18px); }
 input.switch:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
 /* The dictionary's search and filters wear the same rounded shape as the search on My moves. */
-.filters input[type="search"], .filters select { border-radius: 999px; padding-left: 16px; }
+.filters input[type="search"], .filters select { border-radius: 999px; padding-left: 18px; }
 
 
 /* ---------- a move's page: name, frame, attributes ---------- */
@@ -2115,6 +2254,11 @@ input.switch:focus-visible { outline: 2px solid var(--focus); outline-offset: 2p
 }
 .dict-icon-link svg { width: 26px; height: 26px; }
 .dict-icon-link:hover { color: var(--accent-strong); }
+/* A long press on the book opens its link overlay, so the phone's own link preview and text
+ * selection are turned off on it. */
+.dict-icon-link { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; touch-action: manipulation; }
+.field-sheet select { width: 100%; }
+.field-sheet #field-dict-remove { margin-top: 10px; }
 .move-byline { margin: -6px 0 0; color: var(--muted); }
 
 /* One frame for photos and videos, the same shape whether it is empty or full. */
@@ -2196,3 +2340,101 @@ button.media-stage.is-empty:hover { border-color: var(--accent); color: var(--ac
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; scroll-behavior: auto !important; }
 }
+
+/* ---------- a trick's page, drawn like a move's page ---------- */
+.entry-cta { display: flex; flex-wrap: wrap; gap: 10px; }
+.entry .loggers-line { margin: 0; }
+.alias-chip { padding-right: 4px; }
+.alias-chip .chip-x { display: inline-flex; }
+/* Relative difficulty folds away: one line saying the community's answer, opened to vote or see it. */
+.level-fold {
+  margin-top: 18px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface);
+}
+.level-fold > summary {
+  display: flex; align-items: center; gap: 12px; padding: 14px 16px; cursor: pointer; list-style: none;
+}
+.level-fold > summary::-webkit-details-marker { display: none; }
+.level-fold > summary::marker { content: ''; }
+.level-fold-title {
+  color: var(--muted); font: 700 .72rem/1.3 var(--sans); letter-spacing: .12em; text-transform: uppercase;
+}
+.level-fold-lead { color: var(--ink); font-size: .92rem; font-weight: 600; }
+.level-fold-chev { margin-left: auto; display: inline-flex; color: var(--muted); transition: transform .15s ease; }
+.level-fold-chev svg { width: 16px; height: 16px; transform: rotate(90deg); }
+.level-fold[open] .level-fold-chev { transform: rotate(180deg); }
+.level-fold > summary:hover .level-fold-title { color: var(--ink); }
+.level-fold-body { padding: 0 16px 16px; }
+.field-sheet input[type="text"] { width: 100%; }
+.title-edit { width: 34px; height: 34px; color: var(--muted); }
+.title-edit svg { width: 18px; height: 18px; }
+.title-edit:hover { color: var(--accent-strong); }
+.field-sheet .subnote { margin: 4px 0 0; }
+
+/* The trick page head: the name and its community level on the left, the members who log it on the
+ * right; the list icon beside the name opens your own copy of the move. */
+.entry-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px 18px; flex-wrap: wrap; }
+.entry-top-main { display: grid; gap: 8px; min-width: 0; }
+.entry-level { display: flex; align-items: center; gap: 10px; margin: 0; font-size: .9rem; }
+.entry-loggers { margin-left: auto; padding-top: 10px; }
+.mine-icon-link svg { width: 24px; height: 24px; }
+/* The +N past the fifth face opens the rest on hover or focus. */
+.logger-more { position: relative; cursor: default; }
+.logger-more:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.logger-more-panel { display: none; position: absolute; right: 0; top: 100%; z-index: 6; padding-top: 8px; }
+.logger-more:hover .logger-more-panel, .logger-more:focus-within .logger-more-panel { display: block; }
+.logger-more-box {
+  display: grid; gap: 6px; min-width: 160px; max-height: 260px; overflow: auto; padding: 10px 12px;
+  border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface);
+  box-shadow: 0 14px 34px rgb(0 0 0 / 14%);
+}
+.logger-more-item {
+  display: flex; align-items: center; gap: 8px; color: var(--ink); text-decoration: none;
+  font-size: .88rem; font-weight: 600; white-space: nowrap;
+}
+.logger-more-item:hover { color: var(--accent-strong); }
+
+/* ---------- the add sheet (Add to current goals / Add to collection) ----------
+   A fixed-height sheet: head, a compact two-way switch, a search, then one scrolling list of one-line
+   rows with a round + on the right, and New move as the quiet way out at the foot. */
+.goal-sheet { width: min(520px, calc(100% - 24px)); padding: 0; overflow: hidden; }
+.goal-sheet[open] { display: flex; flex-direction: column; height: min(640px, calc(100dvh - 48px)); }
+.pick-sheet { display: flex; flex-direction: column; min-height: 0; flex: 1; padding: 18px 20px 0; gap: 12px; }
+.pick-sheet .sheet-head h2 { margin: 0; font-size: 1.1rem; }
+.pick-switch {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 2px; padding: 3px;
+  border-radius: 999px; background: var(--surface-2);
+}
+.pick-switch-btn {
+  min-height: 34px; border: 0; border-radius: 999px; background: none; cursor: pointer;
+  color: var(--muted); font: 600 .88rem/1 var(--sans); transition: background-color .15s ease, color .15s ease;
+}
+.pick-switch-btn:hover { color: var(--ink); }
+.pick-switch-btn[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgb(17 16 22 / 14%); }
+.pick-search { position: relative; display: block; }
+.pick-search svg { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; color: var(--muted); pointer-events: none; }
+.pick-search input { min-height: 40px; padding-left: 40px; border-radius: 999px; }
+.pick-list {
+  flex: 1; min-height: 0; overflow: auto; margin: 0 -20px; padding: 0 20px; list-style: none;
+  border-top: 1px solid var(--line);
+}
+.pick-row { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.pick-row[hidden] { display: none; }
+.pick-text { display: grid; gap: 1px; flex: 1; min-width: 0; }
+.pick-name { font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pick-sub { color: var(--muted); font-size: .8rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pick-add {
+  flex: none; display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0;
+  border: 1px solid var(--accent); border-radius: 999px; background: var(--surface); color: var(--accent-strong); cursor: pointer;
+  transition: background-color .15s ease, color .15s ease;
+}
+.pick-add:hover, .pick-add:focus-visible { background: var(--accent); color: var(--accent-ink); }
+.pick-add svg { width: 16px; height: 16px; }
+.pick-row.is-added .pick-name { color: var(--muted); font-weight: 600; }
+.pick-added { flex: none; display: inline-flex; align-items: center; gap: 4px; color: var(--muted); font-size: .8rem; font-weight: 600; }
+.pick-added svg { width: 14px; height: 14px; }
+.pick-empty { padding: 28px 0; color: var(--muted); text-align: center; }
+.pick-foot {
+  display: flex; align-items: center; justify-content: center; gap: 4px;
+  margin: 0 -20px; padding: 10px 20px 14px; border-top: 1px solid var(--line); font-size: .88rem;
+}
+.pick-foot .btn-text svg { width: 15px; height: 15px; }

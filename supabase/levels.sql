@@ -24,12 +24,18 @@
 create table if not exists public.entry_levels (
   dictionary_entry_id uuid not null references public.dictionary_entries (id) on delete cascade,
   user_id uuid not null default auth.uid() references public.profiles (id) on delete cascade,
-  level text not null check (level in ('beginner', 'intermediate', 'advanced')),
+  level text not null check (level in ('beginner', 'beginner-plus', 'intermediate', 'intermediate-plus', 'advanced')),
   updated_at timestamptz not null default now(),
   /* One vote per dancer per trick. This is also what makes the app's upsert an edit rather than
    * a second row. */
   primary key (dictionary_entry_id, user_id)
 );
+
+/* The scale grew from three steps to five (Beginner+ and Intermediate+, Nov 2026). A table made
+ * before that keeps its old check, so it is swapped here; re-running this file is safe. */
+alter table public.entry_levels drop constraint if exists entry_levels_level_check;
+alter table public.entry_levels add constraint entry_levels_level_check
+  check (level in ('beginner', 'beginner-plus', 'intermediate', 'intermediate-plus', 'advanced'));
 
 create index if not exists entry_levels_entry_idx on public.entry_levels (dictionary_entry_id);
 create index if not exists entry_levels_user_idx on public.entry_levels (user_id);
