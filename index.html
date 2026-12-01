@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>myPoleMagazine</title>
   <meta name="description" content="Log your pole moves, track your progress and standarized trick naming across the community.">
-  <meta name="theme-color" id="theme-color" content="#ffffff">
+  <meta name="theme-color" id="theme-color" content="#fdfcfb">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="assets/figma/heel-icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -19,7 +19,7 @@
         var dark = saved === 'dark' || (saved !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
         if (saved === 'dark' || saved === 'light') document.documentElement.dataset.theme = saved;
         var meta = document.getElementById('theme-color');
-        if (meta) meta.setAttribute('content', dark ? '#08080a' : '#ffffff');
+        if (meta) meta.setAttribute('content', dark ? '#121212' : '#fdfcfb');
       } catch (e) { /* no localStorage: the stylesheet's own media query decides, which is right anyway */ }
     })();
   </script>
@@ -50,12 +50,18 @@
   </div>
 
   <header class="topbar">
+    <!-- Signed in, the header is a "window" (run 3, the owner's Home frame): a lilac title strip that
+         names the page, with minimise / maximise / close boxes that are decoration only, then the star
+         wordmark, the tabs and My profile. Signed out (the login masthead) the strip is hidden, the
+         bar is paper and a starless wordmark cropped to the lettering shows instead (owner's choice). -->
+    <div class="app-strip" aria-hidden="true">
+      <span class="app-strip-title">myPoleMagazine / <span id="strip-page">Home</span></span>
+      <span class="win-boxes"><span class="win-box">&#x2212;</span><span class="win-box">&#x25A1;</span><span class="win-box">&#xD7;</span></span>
+    </div>
     <div class="topbar-inner">
-      <!-- Exact Figma exports. Signed in, the bar is dark: the paper-lettered star wordmark at the
-           left, the tabs centred. Signed out (the login masthead), the bar is paper and a starless
-           wordmark cropped to the lettering shows instead (owner's choice). -->
       <a class="brand" href="#/" aria-label="myPoleMagazine">
-        <img class="brand-mark with-star" src="assets/figma/wordmark-star-on-dark.svg" alt="" width="1633" height="325">
+        <img class="brand-mark with-star star-light" src="assets/figma/wordmark-star.svg" alt="" width="1633" height="325">
+        <img class="brand-mark with-star star-dark" src="assets/figma/wordmark-star-on-dark.svg" alt="" width="1633" height="325">
         <img class="brand-mark on-paper" src="assets/figma/wordmark.svg" alt="" width="1622" height="116">
         <img class="brand-mark on-dark" src="assets/figma/wordmark-on-dark.svg" alt="" width="1622" height="116">
       </a>

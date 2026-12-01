@@ -2419,3 +2419,51 @@ export async function sendSupportMessage({ name, email, subject, message, websit
   if (detail) throw new Error(detail);
   throw new Error(SUPPORT_NOT_READY);
 }
+/* ---------- notepads: Warm-up and Conditioning (private, one note per dancer per kind) ----------
+ *
+ * Two standing notes a dancer reads before or while training and edits in place: the warm-up routine
+ * and the conditioning plan with its numbers. supabase/notepads.sql makes the table, with owner-only
+ * policies like the journal's. Until it has been run the table is missing, and the error carries
+ * `setup: true` so the drawer can show the setup hint instead of a text box. */
+export const NOTEPAD_KINDS = ['warmup', 'conditioning'];
+export const NOTEPAD_MAX = 5000;
+export const NOTEPADS_HINT = 'Notepads are not switched on for this project yet: run supabase/notepads.sql once in the Supabase SQL editor, then reload.';
+const missingNotepads = (message) =>
+  /notepads|does not exist|schema cache|could not find|permission denied/i.test(message ?? '');
+
+function notepadError(error) {
+  const setup = missingNotepads(error?.message);
+  const err = new Error(setup ? NOTEPADS_HINT : error?.message ?? 'Something went wrong.');
+  if (setup) err.setup = true;
+  return err;
+}
+
+function notepadKind(kind) {
+  if (!NOTEPAD_KINDS.includes(kind)) throw new Error('That notepad does not exist.');
+  return kind;
+}
+
+/* The saved note, or null when nothing has been saved for this kind yet. Newest first, so a project
+ * that somehow holds two rows still shows the latest one. */
+export async function getNotepad(kind) {
+  const user = requireUser();
+  const { data, error } = await supabase.from('notepads').select('kind, body, updated_at')
+    .eq('user_id', user.id).eq('kind', notepadKind(kind))
+    .order('updated_at', { ascending: false }).limit(1).maybeSingle();
+  if (error) throw notepadError(error);
+  return data ? { body: data.body ?? '', updatedAt: data.updated_at } : null;
+}
+
+/* One row per (dancer, kind): an upsert on that pair, which stamps updated_at itself. Line breaks are
+ * kept exactly as typed. */
+export async function saveNotepad(kind, body) {
+  const user = requireUser();
+  const text = String(body ?? '');
+  if (text.length > NOTEPAD_MAX) throw new Error('A notepad holds up to 5,000 characters.');
+  const now = new Date().toISOString();
+  const { data, error } = await supabase.from('notepads')
+    .upsert({ user_id: user.id, kind: notepadKind(kind), body: text, updated_at: now }, { onConflict: 'user_id,kind' })
+    .select('updated_at').single();
+  if (error) throw notepadError(error);
+  return { updatedAt: data?.updated_at ?? now };
+}

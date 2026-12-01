@@ -67,16 +67,27 @@ function applyTheme(value) {
   else root.dataset.theme = pref;
   try { localStorage.setItem(THEME_KEY, pref); } catch { /* private mode; the choice just won't stick */ }
   const dark = pref === 'dark' || (pref === 'system' && systemPrefersDark());
-  $('#theme-color')?.setAttribute('content', dark ? '#08080a' : '#ffffff');
+  $('#theme-color')?.setAttribute('content', dark ? '#121212' : '#fdfcfb');
 }
 
 //---------- shared bits ----------
 
-const diffMeter = (n) => {
-  const value = Math.min(5, Math.max(1, Number(n) || 3));
-  const label = store.difficultyLabel(value);
-  return html`<span class="diff-badge">${label}</span>`;
+/* The personal-difficulty meter (run 3, design plan 3.7): five dashes in an ice box, always with its
+ * word. An unrated move shows empty dashes and "Not rated" - never a made-up 3. Sizes: '' (large),
+ * 'mini' (lists, sheet rows) and 'meter--stack' (Home on a phone, the word under the box). */
+const meter = (value, { size = '', name = '' } = {}) => {
+  const n = Math.round(Number(value));
+  const level = value !== null && value !== undefined && value !== '' && n >= 1 && n <= 5 ? n : null;
+  const word = level ? store.difficultyLabel(level) : 'Not rated';
+  const said = level ? `${word}, ${level} of 5` : 'not rated';
+  return html`<span class="meter${size ? ` ${size}` : ''}" role="img"
+    aria-label="${name ? `How hard ${name} is for you: ${said}` : `How hard it is for you: ${said}`}">
+    <span class="meter-box" aria-hidden="true">${[1, 2, 3, 4, 5].map((i) =>
+      html`<span class="meter-dash${level && i <= level ? ' on' : ''}"></span>`)}</span>
+    <span class="meter-word${level ? '' : ' is-unrated'}" aria-hidden="true">${word}</span>
+  </span>`;
 };
+const diffMeter = (n) => meter(n, { size: 'mini' });
 
 //statuses of moves in current goals
 const statusValue = (value) =>
@@ -88,9 +99,9 @@ const statusValue = (value) =>
  * name, and a visible label there would say the same thing twice. */
 const statusSelect = (move, headingId = '') => html`
   <label class="status-pick status-${statusValue(move.status)}">
-    <span class="sr-only">Where ${move.name} has got to</span>
+    <span class="sr-only">Status of ${move.name}</span>
     <select data-status="${move.id}" ${headingId ? raw(`aria-labelledby="${headingId}"`) : ''}
-      aria-label="Where ${move.name} has got to">
+      aria-label="Status of ${move.name}">
       ${store.STATUSES.map((s) => html`<option value="${s.value}"
         ${statusValue(move.status) === s.value ? raw('selected') : ''}>${s.label}</option>`)}
     </select>
@@ -98,7 +109,11 @@ const statusSelect = (move, headingId = '') => html`
 
 function wireStatusSelects() {
   $$('[data-status]').forEach((sel) => sel.addEventListener('change', () => attempt(async () => {
-    /* Redrawn either way, so a status that failed to save is not left showing as if it had. */
+    /* The look changes at once; the redraw afterwards shows what was actually saved, so a status that
+     * failed to save is not left showing as if it had. No toast on success (owner convention). */
+    const pill = sel.closest('.status-pick');
+    if (pill) pill.className = `status-pick status-${statusValue(sel.value)}`;
+    sel.setAttribute('aria-busy', 'true');
     try { await store.setStatus(sel.dataset.status, sel.value); }
     finally { await route({ keepScroll: true }); }
   })));
@@ -389,14 +404,15 @@ const updatedLabel = (iso, now = new Date()) => {
   return `Updated ${d.toLocaleDateString('en-GB', opts)}`;
 };
 
+/* Run 3: how hard a move is reads as the mini meter with its word (design plan 3.7), the same display
+ * as Home and the move page, instead of a word in the grey sub-line. */
 const moveCard = (m, names = new Map(), owner = '', { colls = false, updated = false } = {}) => {
-  const sub = [owner, store.difficultyLabel(levelOf(m.difficulty)), updated ? updatedLabel(m.updatedAt) : '']
-    .filter(Boolean).join(' · ');
+  const sub = [owner, updated ? updatedLabel(m.updatedAt) : ''].filter(Boolean).join(' · ');
   const inColls = colls ? m.categoryIds.filter((id) => names.has(id)).map((id) => names.get(id)) : [];
   return html`<a class="move-row" href="#/move/${m.id}">
     <span class="move-row-main">
       <span class="move-row-name"><span class="move-row-title">${m.name}</span></span>
-      <span class="move-row-sub">${sub}${inColls.length ? html`<span class="move-row-colls">${inColls.map((n) =>
+      <span class="move-row-sub">${meter(m.difficulty, { size: 'mini', name: m.name })}${sub ? html`<span>${sub}</span>` : ''}${inColls.length ? html`<span class="move-row-colls">${inColls.map((n) =>
         html`<span class="move-row-coll">${n}</span>`)}</span>` : ''}</span>
     </span>
     <span class="move-row-chev" aria-hidden="true">${chevronIcon}</span>
@@ -409,48 +425,47 @@ function setTitle(text) {
 
 //---------- navigation bar ----------
 
-/* Five tabs, and two things that deliberately are not here. The journal is a floating notepad now, so
- * it can be reached from any screen instead of only from the bar (see the journal section below).
- * Review is admin work on a list - a bigger-screen job that lives under Account, which is also why
- * its count rides on the profile icon: that way a queue of suggestions is visible from every screen,
- * not only on the one tab an admin happens to be looking at.
+/* Four tabs and My profile, in the header window (run 3, the owner's frame). The tools a dancer uses
+ * mid-session - Warm-up, Conditioning and the Journal - are in the bottom tool bar instead, so they are
+ * one tap away from any screen. Review is admin work under My profile, which is also why its count
+ * rides on that box.
  *
- * `data-nav` is on each link because the phone bar is a different order: Home sits in the middle
- * there, where a thumb lands, with the two lists either side of it (see the mobile rules in
- * css/style.css). The markup keeps one order so the two layouts cannot drift apart. */
+ * Which tab is lit is worked out from the route every time, never left over from the last page: your
+ * own profile, Settings, Support and Review light My profile; another member's profile lights
+ * Community. The strip at the top of the header names the same group. */
+const NAV_NAMES = { home: 'Home', moves: 'Moves', dictionary: 'Dictionary', community: 'Community', account: 'My profile' };
+
 function renderNav(section) {
   const nav = $('#nav');
   const me = store.currentUser();
   nav.hidden = !me;
-  journalButton().hidden = !me;
   document.body.classList.toggle('signed-out', !me);
-  document.body.classList.toggle('has-journal', !!me);
-  placeJournalFab();
-  /* Once more on the next frame: the bars it is held between can still change height after this line
-   * (a webfont landing, a label wrapping). */
-  requestAnimationFrame(placeJournalFab);
+  toolBar().hidden = !me;
   if (!me) return;
+  if (section === 'review') section = 'account';
+  const strip = $('#strip-page');
+  if (strip) strip.textContent = NAV_NAMES[section] ?? 'myPoleMagazine';
 
   const items = [
-    { key: 'home', href: '#/', name: 'Home', icon: homeIcon },
-    { key: 'moves', href: '#/moves', name: 'Moves', icon: listIcon },
-    { key: 'dictionary', href: '#/dictionary', name: 'Dictionary', icon: bookIcon },
-    { key: 'community', href: '#/community', name: 'Community', icon: peopleIcon },
-    { key: 'account', href: '#/account', name: 'Account', icon: profileIcon },
+    { key: 'home', href: '#/', name: 'Home' },
+    { key: 'moves', href: '#/moves', name: 'Moves' },
+    { key: 'dictionary', href: '#/dictionary', name: 'Dictionary' },
+    { key: 'community', href: '#/community', name: 'Community' },
+    { key: 'account', href: '#/account', name: 'My profile' },
   ];
 
   const pending = store.pendingCount();
-  /* Every tab is an icon over its word: on a phone that is the bottom bar everybody already knows,
-   * and on a wide screen the stylesheet shows the words alone. */
-  const link = ({ key, href, name, icon }) => {
+  const link = ({ key, href, name }) => {
     const here = key === section ? raw('aria-current="page"') : '';
     const waiting = key === 'account' && pending;
     const pill = waiting ? html`<span class="pill" aria-hidden="true">${pending}</span>` : '';
     /* The count is in the accessible name too, since the pill itself is hidden from a screen reader
      * in favour of this sentence. */
     const named = waiting ? raw(String(html`aria-label="${name}, ${plural(pending, 'suggestion')} waiting for review"`)) : '';
-    const tip = key === 'home' || key === 'account' ? raw(`title="${name}"`) : '';
-    return String(html`<a data-nav="${key}" href="${href}" ${here} ${named} ${tip}><span class="nav-ico">${icon}</span><span class="nav-label">${name}</span>${pill}</a>`);
+    const label = key === 'account'
+      ? html`<img class="nav-at" src="assets/figma/at-icon.svg" alt="" width="36" height="29"><span class="nav-label nav-wide">My profile</span><span class="nav-label nav-short">Profile</span>`
+      : html`<img class="nav-spark" src="assets/figma/sparkle-outline.svg" alt="" width="23" height="23"><span class="nav-label">${name}</span>`;
+    return String(html`<a data-nav="${key}" href="${href}" ${here} ${named}>${label}${pill}</a>`);
   };
   nav.innerHTML = items.map(link).join('');
 }
@@ -505,8 +520,14 @@ async function route({ keepScroll = false } = {}) {
 
   if (SECTION[parts[0] ?? ''] !== 'account') { openEditor = null; studioDraft = null; }
 
-  renderNav(SECTION[parts[0] ?? ''] ?? '');
+  /* Your own profile is My profile, not Community. */
+  const ownProfile = me && parts[0] === 'user' && parts[1] === me.id;
+  renderNav(ownProfile ? 'account' : SECTION[parts[0] ?? ''] ?? '');
+  /* Leaving a form: the tool bar appears where Save just was, so for a moment taps on it are ignored -
+   * a double-tap on Save must not open the Journal (QA B2). A deliberate tap comes later than this. */
+  if (document.body.classList.contains('on-form') && !isForm(hash)) toolbarQuietUntil = performance.now() + 700;
   document.body.classList.toggle('on-form', isForm(hash));
+  document.body.classList.toggle('on-home', !!me && (!parts[0] || parts[0] === 'home'));
   document.body.classList.toggle('on-auth', !me && (parts[0] ?? '') === 'auth');
 
   try {
@@ -541,6 +562,7 @@ async function route({ keepScroll = false } = {}) {
 
   if (!keepScroll) {
     window.scrollTo(0, 0);
+    document.body.scrollTop = 0;   // on a phone the body is the scroll container (QA B1)
     app.focus({ preventScroll: true });
   }
 }
@@ -775,11 +797,22 @@ function viewReset() {
 
 let goalPanel = null;
 
-/* One search over both places a move can come from: the dictionary's tricks, then a separator, then
- * the dancer's own moves. Below both, Add move is the way to write down something neither has; it
+/* One search over both places a move can come from: the dancer's own moves, then a separator, then
+ * the dictionary's tricks. Below both, New move is the way to write down something neither has; it
  * opens the move form (a page: entries, exits and photos live there) with this list ticked and the
  * name already filled in with whatever was typed in the search. */
 let goalQuery = '';
+
+/* Which halves of the sheet the dancer has folded away ('moves', 'dictionary'). A device preference,
+ * like the theme, so it is kept in localStorage and the sheet opens the way it was left. */
+const PICK_FOLD_KEY = 'mypolemagazine-pick-folded';
+const pickFolded = (() => {
+  try { return new Set(JSON.parse(localStorage.getItem(PICK_FOLD_KEY) ?? '[]')); } catch { return new Set(); }
+})();
+const togglePickFold = (group) => {
+  if (pickFolded.has(group)) pickFolded.delete(group); else pickFolded.add(group);
+  try { localStorage.setItem(PICK_FOLD_KEY, JSON.stringify([...pickFolded])); } catch { /* private mode */ }
+};
 
 /* What the add control reads, and what a row already in the list says.
  *
@@ -803,30 +836,34 @@ async function loadAddPanel(moves, target) {
  * the names a dancer is scanning for. Array#sort is stable, so each group keeps its own order. */
 const alreadyLast = (rows, isAlready) => [...rows].sort((a, b) => Number(isAlready(a)) - Number(isAlready(b)));
 
-/* One row in the add sheet: the name with one grey line under it, and on the right either a round +
- * or, once it is in the list, a quiet "Added". The row itself does nothing - picking is the +. */
-const pickRow = ({ name, sub = '', alias = '', added, addAttrs, addedWord }) => html`<li class="pick-row${added ? ' is-added' : ''}">
-  <span class="pick-text">
+/* One row in the add sheet: the name with one grey line under it, and on the right a round +. The
+ * whole card is the button, so a tap anywhere on it adds the move (owner, 2026-12-01). Once it is in
+ * the list the row is greyed out with a quiet "Added" and does nothing. */
+const pickRow = ({ name, sub = '', alias = '', added, addAttrs, addedWord, difficulty, target }) => {
+  const text = html`<span class="pick-text">
     <span class="pick-name">${name}</span>
     ${sub || alias ? html`<span class="pick-sub">${[alias ? `also called “${alias}”` : '', sub].filter(Boolean).join(' · ')}</span>` : ''}
-  </span>
-  ${added
-    ? html`<span class="pick-added">${checkIcon}<span>${addedWord}</span></span>`
-    : html`<button type="button" class="pick-add" ${addAttrs}>${plusIcon}</button>`}
-</li>`;
+    ${difficulty !== undefined ? html`<span class="pick-sub">${meter(difficulty, { size: 'mini', name })}</span>` : ''}
+  </span>`;
+  return added
+    ? html`<li class="pick-row is-added"><div class="pick-card" aria-disabled="true">${text}
+        <span class="pick-added">${checkIcon}<span>${addedWord}</span></span></div></li>`
+    : html`<li class="pick-row"><button type="button" class="pick-card" ${addAttrs}
+        aria-label="${name}: ${addLabel(target)}">${text}<span class="pick-add" aria-hidden="true">${plusIcon}</span></button></li>`;
+};
 
 const newMoveHref = (target, q) => `#/move/new?cat=${encodeURIComponent(target.id)}${q.trim() ? `&name=${encodeURIComponent(q.trim())}` : ''}`;
-const newMoveLabel = (q) => (q.trim() ? `Add “${q.trim()}” as a new move` : 'Add move');
+const newMoveLabel = (q) => (q.trim() ? `New move “${q.trim()}”` : 'New move');
 
 function addPanelHtml(target, title) {
   return html`
     <div class="pick-sheet" id="goal-add">
       <div class="sheet-head">
         <h2 id="goal-dialog-title">${title}</h2>
-        <button type="button" class="sheet-x" id="goal-add-x" aria-label="Close" title="Close">${crossIcon}</button>
+        <button type="button" class="sheet-x" id="goal-add-x" aria-label="Close ${title}" title="Close">${crossIcon}</button>
       </div>
-      <label class="pick-search">${searchIcon}
-        <input type="search" id="goal-q" placeholder="Search the dictionary and your moves"
+      <label class="search-box pick-search">${searchIcon}
+        <input type="search" id="goal-q" placeholder="Search moves"
           aria-label="Search the dictionary and your moves" autocomplete="off" value="${goalQuery}">
       </label>
       <div class="pick-list" id="goal-results"></div>
@@ -891,19 +928,19 @@ function wireAddPanel(target, where, { moves, entries, linked }) {
     const mine = linked.get(entry.id);
     if (mine) {
       await store.addToCategory(mine.id, target.id);
-      toast(`${entry.name} is in ${where}.`);
+      if (!target.isDefault) toast(`${entry.name} is in ${where}.`);
     } else {
       await store.saveMove({ name: entry.name, status: 'goal', difficulty: 3, dictEntryId: entry.id, categoryIds: [target.id] });
-      toast(`${entry.name} added. Open it to add entries, exits and notes.`);
+      if (!target.isDefault) toast(`${entry.name} added. Open it to add entries, exits and notes.`);
     }
     await afterGoalChange();
   });
 
   const addedWord = target.isDefault ? 'Added' : 'In collection';
-  const label = `aria-label="${esc(addLabel(target))}" title="${esc(addLabel(target))}"`;
 
-  /* Dictionary results, the separator, then my moves. Each half keeps its own heading and says so when
-   * nothing in it matches, so an empty half never reads as the whole search finding nothing. */
+  /* My moves, the separator, then dictionary results (owner, 2026-12-01: my own moves first). Each half
+   * keeps its own heading and count, says so when nothing in it matches, and folds away from its
+   * heading; the count stays visible while it is folded, so a search still shows what it found. */
   const drawResults = () => {
     const box = $('#goal-results');
     if (!box) return;
@@ -921,38 +958,52 @@ function wireAddPanel(target, where, { moves, entries, linked }) {
         alias: entryMatch(e, goalQuery).alias,
         sub: mine && !already && mine.name.trim().toLowerCase() !== e.name.trim().toLowerCase() ? `you log it as “${mine.name}”` : '',
         added: already,
-        addAttrs: raw(`data-goal-entry="${esc(e.id)}" ${label}`),
+        addAttrs: raw(`data-goal-entry="${esc(e.id)}"`),
         addedWord,
+        target,
       });
     });
     const moveItems = moveRows.map((m) => pickRow({
       name: m.name,
-      sub: store.difficultyLabel(levelOf(m.difficulty)),
+      difficulty: m.difficulty,
       added: m.categoryIds.includes(target.id),
-      addAttrs: raw(`data-goal-move="${esc(m.id)}" ${label}`),
+      addAttrs: raw(`data-goal-move="${esc(m.id)}"`),
       addedWord,
+      target,
     }));
 
+    const group = (key, title, count, items) => {
+      const open = !pickFolded.has(key);
+      return html`<section class="pick-group" aria-labelledby="pick-${key}-h">
+        <h3 class="pick-group-head" id="pick-${key}-h">
+          <button type="button" class="pick-group-toggle" data-pick-fold="${key}" aria-expanded="${open}"
+            aria-controls="pick-${key}-rows">${chevronIcon}<span>${title}</span><span class="count">${count}</span></button>
+        </h3>
+        <ul class="pick-rows" id="pick-${key}-rows" ${open ? '' : raw('hidden')}>${items}</ul>
+      </section>`;
+    };
     box.innerHTML = String(html`
-      <section class="pick-group" aria-labelledby="pick-dict-h">
-        <h3 class="pick-group-head" id="pick-dict-h">Dictionary <span class="count">${dictRows.length}</span></h3>
-        <ul class="pick-rows">${dictItems.length ? dictItems : html`<li class="pick-empty">No tricks match that.</li>`}</ul>
-      </section>
-      <section class="pick-group pick-group-moves" aria-labelledby="pick-moves-h">
-        <h3 class="pick-group-head" id="pick-moves-h">My moves <span class="count">${moveRows.length}</span></h3>
-        <ul class="pick-rows">${moveItems.length ? moveItems
-          : html`<li class="pick-empty">${moves.length ? 'None of your moves match that.' : 'You have not logged a move yet.'}</li>`}</ul>
-      </section>`);
+      ${group('moves', 'My moves', moveRows.length, moveItems.length ? moveItems
+        : html`<li class="pick-empty">${moves.length ? 'None of your moves match that.' : 'You have not logged a move yet.'}</li>`)}
+      ${group('dictionary', 'Dictionary', dictRows.length, dictItems.length ? dictItems
+        : html`<li class="pick-empty">No tricks match that.</li>`)}`);
+
+    $$('[data-pick-fold]', box).forEach((btn) => btn.addEventListener('click', () => {
+      togglePickFold(btn.dataset.pickFold);
+      const open = !pickFolded.has(btn.dataset.pickFold);
+      btn.setAttribute('aria-expanded', String(open));
+      $(`#${btn.getAttribute('aria-controls')}`).hidden = !open;
+    }));
 
     $$('[data-goal-entry]', box).forEach((btn) => btn.addEventListener('click', () => addFromDictionary(btn.dataset.goalEntry)));
     $$('[data-goal-move]', box).forEach((btn) => btn.addEventListener('click', () => attempt(async () => {
       await store.addToCategory(btn.dataset.goalMove, target.id);
-      toast(`Added to ${where}.`);
+      if (!target.isDefault) toast(`Added to ${where}.`);
       await afterGoalChange();
     })));
   };
 
-  /* The Add move button follows the search, so the name the form opens with is what was typed. */
+  /* The New move button follows the search, so the name the form opens with is what was typed. */
   const newBtn = $('#goal-new');
   $('#goal-q')?.addEventListener('input', (e) => {
     goalQuery = e.target.value;
@@ -1161,6 +1212,29 @@ document.addEventListener('click', (e) => {
   e.stopPropagation();
 }, true);
 
+/* A one-time tip (design plan 3.9): dismissed once, gone for good on this device. */
+const hintKey = (key) => `mpm.hint.${key}`;
+const hintDismissed = (key) => { try { return localStorage.getItem(hintKey(key)) === '1'; } catch { return false; } };
+const hintChip = (key, text) => (hintDismissed(key) ? '' : html`<p class="hint" data-hint="${key}">
+  <span>${text}</span>
+  <button type="button" class="hint-x" data-hint-x="${key}" aria-label="Dismiss tip" title="Dismiss tip">${crossIcon}</button>
+</p>`);
+function wireHints() {
+  $$('[data-hint-x]').forEach((btn) => btn.addEventListener('click', () => {
+    const chip = btn.closest('[data-hint]');
+    try { localStorage.setItem(hintKey(btn.dataset.hintX), '1'); } catch { /* private mode */ }
+    chip.classList.add('is-leaving');
+    /* Focus moves on to the next control rather than falling to the page. */
+    const next = $('#add-goal-toggle') ?? app;
+    setTimeout(() => { chip.remove(); next.focus({ preventScroll: true }); }, 150);
+  }));
+}
+
+/* Home (run 3, the owner's frame). Desktop: a lilac sidebar - the greeting, the avatar in an ice dotted
+ * frame, the "Back to the POLE" sticker, the live goal count and the heart line - beside the main
+ * window, which has the star strip, the sparkle and "Current goals", "+ Add goal" at the top right,
+ * column labels and one row card per goal. Phone: the sidebar folds into one greeting window above the
+ * goals, and the sticker and heart line move below them, so the goals stay above the fold. */
 async function viewHome() {
   setTitle('Home');
   const me = store.currentUser();
@@ -1170,66 +1244,93 @@ async function viewHome() {
   try { goals = await store.ensureGoalsCategory(); }
   catch (err) { goalsNote = err.message; }
 
-  const [cats, moves] = await Promise.all([store.listCategories(me.id), store.listMoves(me.id)]);
+  const moves = await store.listMoves(me.id);
   const inGoals = goals ? orderInGoals(moves.filter((m) => m.categoryIds.includes(goals.id)), goals.id) : [];
+  const count = inGoals.length;
+  const countText = count === 1 ? 'goal to work towards' : 'goals to work towards';
+  const big = String(count).padStart(2, '0');
 
   const addButton = html`
     <button type="button" class="btn primary" id="add-goal-toggle" aria-haspopup="dialog">${plusIcon}<span>Add goal</span></button>`;
+  const heart = html`<p class="home-heart">You are my other me <span class="heart" aria-hidden="true">&#x2665;&#xFE0E;</span></p>`;
+  const sticker = (cls) => html`<div class="home-sticker ${cls}"><img src="assets/figma/back-to-the-pole.svg" alt="" width="218" height="148"></div>`;
 
   show(html`
-    <div class="page-head">
-      <div class="who">
-        ${avatarOf(me, 'avatar-lg')}
-        <div><p class="eyebrow">Hi, ${me.username}</p><h1>Current goals</h1></div>
-      </div>
+    <div class="home">
+      <aside class="win win-tinted home-side" aria-label="You">
+        <p class="home-hi">Hi, ${me.username}</p>
+        <div class="win-inner home-avatar">${avatarOf(me, 'avatar-home')}</div>
+        <div class="home-hi-count" aria-hidden="true">${count ? html`<b>${big}</b> ${countText}` : 'Nothing on your list yet'}</div>
+        ${sticker('in-side')}
+        <div class="win-inner home-stat">
+          <p class="home-eyebrow">On your list</p>
+          ${count ? html`<p class="home-stat-line"><b class="home-stat-num">${big}</b><span>${countText}</span></p>`
+            : html`<p class="home-stat-line"><span>Nothing on your list yet</span></p>`}
+        </div>
+        <div class="in-side">${heart}</div>
+      </aside>
+
+      <section class="win home-main" aria-labelledby="home-title">
+        <div class="win-strip"><img class="star-strip" src="assets/figma/star-strip.svg" alt="" width="168" height="34"></div>
+        <div class="win-body">
+          <div class="home-head">
+            <h1 class="home-title" id="home-title">Current goals</h1>
+            ${goals ? addButton : ''}
+          </div>
+
+          ${goalsNote ? html`
+            <div class="empty">
+              <h3>Current goals is not set up</h3>
+              <p>${goalsNote}</p>
+              <p class="muted fineprint">Run <code>supabase/current-goals.sql</code> once in the Supabase SQL
+                editor: it gives every profile its own Current goals collection.</p>
+            </div>` : ''}
+
+          ${!goals ? '' : count ? html`
+            <div class="goal-cols" aria-hidden="true"><span>Move</span><span>Status</span><span>How hard</span></div>
+            <ol class="goal-list" id="goal-list">
+              ${inGoals.map((m) => html`
+                <li class="goal-row" data-goal-card="${m.id}">
+                  ${count > 1 ? html`<button type="button" class="icon-btn goal-grip" data-grip="${m.id}"
+                    title="Drag to reorder"
+                    aria-label="Reorder ${m.name}: drag, or use the arrow keys">${gripIcon}</button>` : html`<span class="goal-grip-gap"></span>`}
+                  <div class="goal-name trick-name">
+                    <a href="#/move/${m.id}">${m.name}</a>
+                    <span class="goal-sub">${updatedLabel(m.updatedAt)}</span>
+                  </div>
+                  <div class="goal-status">${statusSelect(m)}</div>
+                  <div class="goal-meter">
+                    ${meter(m.difficulty, { name: m.name, size: 'goal-meter-lg' })}
+                    ${meter(m.difficulty, { name: m.name, size: 'meter--stack goal-meter-sm' })}
+                  </div>
+                  <button type="button" class="icon-btn remove-x goal-x" data-drop="${m.id}"
+                    title="Remove from current goals"
+                    aria-label="Remove ${m.name} from current goals">${crossIcon}</button>
+                </li>`)}
+            </ol>
+            ${count > 1 ? hintChip('reorder', 'Drag to reorder') : ''}` : html`
+            <div class="home-empty">
+              <h3>No goals yet</h3>
+              <p>Pick the moves you’re working on next. Tap Add goal to choose from the dictionary or your own moves.</p>
+            </div>`}
+        </div>
+      </section>
+
+      <div class="home-below">${sticker('')}${heart}</div>
     </div>
-
-    ${goalsNote ? html`
-      <div class="empty">
-        <h3>Current goals is not set up</h3>
-        <p>${goalsNote}</p>
-        <p class="muted fineprint">Run <code>supabase/current-goals.sql</code> once in the Supabase SQL
-          editor: it gives every profile its own Current goals collection.</p>
-      </div>` : ''}
-
-    ${!goals ? '' : inGoals.length ? html`
-      <div class="stack grouped" id="goal-list">
-        ${inGoals.map((m) => html`
-          <div class="card goal-card" data-goal-card="${m.id}">
-            ${trickPreview({
-              href: `#/move/${m.id}`,
-              name: m.name,
-              difficulty: m.difficulty,
-              /* The grip only appears when there is something to put the card beside. */
-              actions: html`${inGoals.length > 1 ? html`<button type="button"
-                  class="icon-btn plain goal-grip" data-grip="${m.id}"
-                  title="Drag to reorder"
-                  aria-label="Reorder ${m.name}, drag or use the arrow keys">${gripIcon}</button>` : ''}${statusSelect(m)}
-                <button type="button" class="icon-btn plain remove-dash" data-drop="${m.id}"
-                  title="Remove from current goals"
-                  aria-label="Remove ${m.name} from current goals">${crossIcon}</button>`,
-            })}
-          </div>`)}
-      </div>
-      <div class="actions" style="margin-top:20px">${addButton}</div>` : html`
-      <div class="empty">
-        <h3>No current goals</h3>
-        <div class="actions" style="justify-content:center;margin-top:14px">${addButton}</div>
-      </div>`}
-
   `);
 
   if (!goals) return;
   wireStatusSelects();
+  wireHints();
   wireGoalReorder($('#goal-list'), goals);
-  /* Taking a goal off the list is one tap away from the status dropdown and two from the grip, so it
-   * asks first - the same way deleting a move or a collection does. The question says what happens to
-   * the move as well, because "remove" on its own reads like it might delete it: it leaves your goals
-   * and goes back to My Moves, which is where a goal you are not chasing right now belongs. */
+  /* Taking a goal off the list asks first - the same way deleting a move or a collection does - and
+   * says the move stays in My moves, because "remove" on its own reads like it might delete it. */
   $$('[data-drop]').forEach((btn) => btn.addEventListener('click', () => attempt(async () => {
     const name = inGoals.find((m) => m.id === btn.dataset.drop)?.name ?? 'this move';
     const off = await confirmDialog({
       title: `Remove “${name}” from your goals?`,
+      body: 'It stays in My moves.',
       confirmLabel: 'Remove',
     });
     if (!off) return;
@@ -1478,24 +1579,18 @@ const levelOf = (value) => {
 const levelWord = (level) => (level ? store.difficultyLabel(level) : 'Not rated');
 
 /* How hard a move is, read at a glance: five short bars filled up to the level, and its name. */
-const diffBars = (value) => {
-  const level = levelOf(value) ?? 0;
-  return html`<span class="diff-meter" title="${levelWord(level)}">
-    <span class="diff-meter-bars" aria-hidden="true">${[1, 2, 3, 4, 5].map((i) =>
-      html`<span class="${i <= level ? 'on' : ''}"></span>`)}</span>
-    <span class="diff-meter-label">${levelWord(level)}</span>
-  </span>`;
-};
+const diffBars = (value, name = '') => meter(value, { name });
 
 /* The same five dashes as buttons, for the owner's own move page: tap a dash to set the level. */
 const diffPicker = (value) => {
   const level = levelOf(value) ?? 0;
-  return html`<span class="diff-meter diff-picker" id="diff-picker" role="group" aria-label="Difficulty">
-    <span class="diff-meter-bars">${[1, 2, 3, 4, 5].map((i) =>
-      html`<button type="button" class="${i <= level ? 'on' : ''}" data-diff="${i}"
-        aria-label="${store.difficultyLabel(i)}" aria-pressed="${i === level ? 'true' : 'false'}"
-        title="${store.difficultyLabel(i)}"></button>`)}</span>
-    <span class="diff-meter-label">${levelWord(level)}</span>
+  return html`<span class="meter-pick" id="diff-picker" role="group" aria-label="How hard is it for you?">
+    <span class="meter-box">${[1, 2, 3, 4, 5].map((i) =>
+      html`<button type="button" class="meter-hit" data-diff="${i}"
+        aria-label="${store.difficultyLabel(i)}, ${i} of 5" aria-pressed="${i === level ? 'true' : 'false'}"
+        title="${store.difficultyLabel(i)}"><span class="meter-dash${i <= level ? ' on' : ''}"></span></button>`)}</span>
+    <span class="meter-word${level ? '' : ' is-unrated'}">${levelWord(level)}</span>
+    ${level ? html`<button type="button" class="btn-text" data-diff="0">Clear</button>` : ''}
   </span>`;
 };
 
@@ -1597,8 +1692,8 @@ async function viewMove(id) {
           <button type="button" class="media-stage is-empty" id="media-add">
             ${cameraIcon}<span>Add photos or videos</span>
           </button>
-          <button type="button" class="media-empty-close" id="media-placeholder-close"
-            aria-label="Hide the photo box" title="Hide the photo box">${crossIcon}</button>
+          <button type="button" class="btn-text media-empty-hide" id="media-placeholder-close"
+            aria-label="Hide the photo box" title="Hide the photo box">Hide</button>
         </div>`
         : html`<div class="media-stage is-empty">${cameraIcon}<span>No photos or videos yet</span></div>`;
 
@@ -1619,14 +1714,11 @@ async function viewMove(id) {
           aria-label="Open ${entry.name} in the dictionary">${dictIcon}</a>` : ''}
       </div>
       ${mine ? '' : html`<p class="move-byline">by <a class="quiet-link" href="#/user/${move.userId}">${ownerName}</a></p>`}
-      ${mine ? diffPicker(move.difficulty) : diffBars(move.difficulty)}
-      ${mine && !statusHidden ? html`<div class="status-bar-wrap">
-        ${segmented({
-          name: 'move-status', label: `Where ${move.name} has got to`, id: 'move-status',
-          options: store.STATUSES, value: statusValue(move.status),
-        })}
-        <button type="button" class="status-bar-close" id="status-hide"
-          aria-label="Hide the status bar" title="Hide the status bar">${crossIcon}</button>
+      ${mine ? diffPicker(move.difficulty) : diffBars(move.difficulty, move.name)}
+      ${mine && !statusHidden ? html`<div class="status-line">
+        ${statusSelect(move)}
+        <button type="button" class="btn-text" id="status-hide"
+          aria-label="Hide the status on this move" title="Hide the status on this move">Hide</button>
       </div>` : ''}
     </header>
 
@@ -1660,11 +1752,7 @@ async function viewMove(id) {
     go(`#/move/${copy.id}`);
   }));
 
-  $$('#move-status input').forEach((radio) => radio.addEventListener('change', () => attempt(async () => {
-    /* A status the database refused goes back to the one that is actually saved. */
-    try { await store.setStatus(move.id, radio.value); }
-    catch (err) { await route({ keepScroll: true }); throw err; }
-  })));
+  wireStatusSelects();
 
   /* A thumbnail puts its photo or clip in the frame. */
   $$('[data-stage]').forEach((btn) => btn.addEventListener('click', () => {
@@ -1722,8 +1810,8 @@ async function viewMove(id) {
   /* The dashes are the difficulty control on your own move: a tap writes it straight away. */
   $$('#diff-picker [data-diff]').forEach((btn) => btn.addEventListener('click', () => attempt(async () => {
     const level = Number(btn.dataset.diff);
-    if (level === levelOf(move.difficulty)) return;
-    await store.saveMove({ ...move, status: undefined, difficulty: level });
+    if (level === (levelOf(move.difficulty) ?? 0)) return;
+    await store.saveMove({ ...move, status: undefined, difficulty: level || null });
     route({ keepScroll: true });
   })));
 
@@ -2033,19 +2121,27 @@ async function viewMoveForm(id, query) {
           <input type="checkbox" name="suggest">
           <span>Contribute it to the dictionary</span>
         </label>
+        <div class="field">
+          <label class="label" for="move-status-pick">Status</label>
+          <span class="status-pick status-${statusValue(m.status)}" id="move-status-pill">
+            <select id="move-status-pick" name="status">
+              ${store.STATUSES.map((st) => html`<option value="${st.value}"
+                ${statusValue(m.status) === st.value ? raw('selected') : ''}>${st.label}</option>`)}
+            </select>
+          </span>
+        </div>
         <fieldset class="field">
-          <legend class="label">Status</legend>
-          ${segmented({ name: 'status', label: 'Status', options: store.STATUSES, value: statusValue(m.status) })}
-        </fieldset>
-        <fieldset class="field">
-          <legend class="label">How hard is it for you? <span class="label-value" id="diff-label">${levelWord(level)}</span>
-            <button type="button" class="btn-text diff-clear" id="diff-clear" ${level ? '' : raw('hidden')}>Clear</button></legend>
-          <div class="diff-pick" role="radiogroup" aria-label="How hard it is for you">
-            ${store.DIFFICULTIES.map((d) => html`<label class="diff-opt">
-              <input type="radio" name="difficulty" value="${d.value}" ${d.value === level ? raw('checked') : ''}
-                aria-label="${d.label}">
-              <span aria-hidden="true"></span>
-            </label>`)}
+          <legend class="label">How hard is it for you?</legend>
+          <div class="meter-pick">
+            <div class="diff-pick" role="radiogroup" aria-label="How hard is it for you?">
+              ${store.DIFFICULTIES.map((d) => html`<label class="diff-opt">
+                <input type="radio" name="difficulty" value="${d.value}" ${d.value === level ? raw('checked') : ''}
+                  aria-label="${d.label}, ${d.value} of 5">
+                <span aria-hidden="true"></span>
+              </label>`)}
+            </div>
+            <span class="meter-word${level ? '' : ' is-unrated'}" id="diff-label">${levelWord(level)}</span>
+            <button type="button" class="btn-text diff-clear" id="diff-clear" ${level ? '' : raw('hidden')}>Clear</button>
           </div>
         </fieldset>
       </section>
@@ -2131,16 +2227,23 @@ async function viewMoveForm(id, query) {
     }));
   }
 
+  /* The status pill takes the chosen status's marker as soon as it changes. */
+  $('#move-status-pick')?.addEventListener('change', (e) => {
+    $('#move-status-pill').className = `status-pick status-${statusValue(e.target.value)}`;
+  });
+
   /* No bar is chosen on a new move ("Not rated"). Once one is, Clear takes it back to not rated. */
   const diffLabel = $('#diff-label');
   const diffClear = $('#diff-clear');
   $$('input[name="difficulty"]').forEach((r) => r.addEventListener('change', () => {
     diffLabel.textContent = store.difficultyLabel(r.value);
+    diffLabel.classList.remove('is-unrated');
     diffClear.hidden = false;
   }));
   diffClear.addEventListener('click', () => {
     $$('input[name="difficulty"]').forEach((r) => { r.checked = false; });
     diffLabel.textContent = levelWord(null);
+    diffLabel.classList.add('is-unrated');
     diffClear.hidden = true;
     markDirty();
     $('input[name="difficulty"]').focus();
@@ -2387,7 +2490,7 @@ function confirmDialog({ title, body, confirmLabel = 'OK', cancelLabel = 'Cancel
       <h2 id="confirm-title">${title}</h2>
       <p id="confirm-body">${body}</p>
       <div class="actions">
-        <button type="button" class="btn ${danger ? 'danger' : 'primary'}" id="confirm-yes">${confirmLabel}</button>
+        <button type="button" class="btn primary" id="confirm-yes">${confirmLabel}</button>
         <button type="button" class="btn" id="confirm-no">${cancelLabel}</button>
       </div>`);
     dialog.setAttribute('aria-describedby', 'confirm-body');
@@ -2599,8 +2702,11 @@ function shareCollectionDialog(cat, dancers, pending) {
       ${canInvite ? html`
         <div class="field share-search">
           <label class="label" for="share-collection-search">Share</label>
-          <input type="search" id="share-collection-search" placeholder="Search by username"
-            autocomplete="off" aria-describedby="share-collection-help">
+          <div class="search-box">
+            ${searchIcon}
+            <input type="search" id="share-collection-search" placeholder="Search by username"
+              autocomplete="off" aria-describedby="share-collection-help">
+          </div>
         </div>
         <div class="dancer-results" id="share-collection-results" aria-live="polite"></div>` : ''}
       <section class="share-section" aria-labelledby="share-members-title">
@@ -2918,7 +3024,10 @@ async function viewdictionary() {
       </div>
     </div>
     <div class="filters">
-      <input type="search" id="dq" placeholder="Search the dictionary" aria-label="Search the dictionary" value="${dictQuery}">
+      <div class="search-box">
+        ${searchIcon}
+        <input type="search" id="dq" placeholder="Search the dictionary" aria-label="Search the dictionary" value="${dictQuery}">
+      </div>
       <p class="subnote muted" id="dict-note"></p>
     </div>
     <div class="stack grouped" id="dict-list"></div>
@@ -2952,8 +3061,8 @@ async function viewdictionary() {
         alias: matchedAlias.get(e.id),
         actionsInHead: true,
         actions: linked
-          ? html`<a class="icon-btn-in-moves" href="#/move/${linked.id}" title="In your moves"
-              aria-label="In your moves: ${e.name}">${checkIcon}</a>`
+          ? html`<a class="chip is-on added-chip" href="#/move/${linked.id}" title="In your moves"
+              aria-label="Added: ${e.name} is in your moves">${checkIcon}<span>Added</span></a>`
           : html`<a class="icon-btn-hover" href="#/move/new?entry=${e.id}" title="Add to my moves"
               aria-label="Add ${e.name} to my moves">${plusIcon}</a>`,
       })}</div>`);
@@ -3090,7 +3199,7 @@ function wireSuggestDialog() {
 
 function levelSection(entry) {
   if (!store.levelsEnabled()) return '';
-  const head = (lead) => html`<summary><span class="level-fold-title">Difficulty</span>
+  const head = (lead) => html`<summary><span class="level-fold-title">Level</span>
       <span class="level-fold-lead">${lead ? store.levelLabel(lead) : 'Unrated'}</span>
       <span class="level-fold-chev" aria-hidden="true">${chevronIcon}</span></summary>`;
 
@@ -3408,9 +3517,10 @@ async function drawmembers() {
 
   body.innerHTML = String(html`
     <div class="filter-bar">
-      <div class="search-field">
+      <div class="search-box">
         ${searchIcon}
-        <input id="member-search" type="search" aria-label="Search members by name or studio" autocomplete="off" value="${memberQuery}">
+        <input id="member-search" type="search" placeholder="Search members or studios"
+          aria-label="Search members by name or studio" autocomplete="off" value="${memberQuery}">
       </div>
     </div>
     <div id="member-list"></div>`);
@@ -4242,8 +4352,11 @@ function profileEditor(me, thisYear) {
                 aria-haspopup="true" aria-expanded="false" aria-controls="studio-picker"
                 aria-label="Add a studio" title="Add a studio">${plusIcon}</button>
               <div class="studio-picker" id="studio-picker" hidden>
-                <input type="search" id="studio-search" aria-label="Search studios"
-                  autocomplete="off" placeholder="Search studios" value="${studioQuery}">
+                <div class="search-box">
+                  ${searchIcon}
+                  <input type="search" id="studio-search" aria-label="Search studios"
+                    autocomplete="off" placeholder="Search studios" value="${studioQuery}">
+                </div>
                 <ul class="studio-picker-list" id="studio-picker-list" aria-label="Studios"></ul>
                 <button type="button" class="btn small" id="studio-add-toggle">
                   Add a studio that is not listed</button>
@@ -4633,174 +4746,238 @@ async function start() {
     navigator.serviceWorker.register('sw.js').catch((err) => console.warn('Service worker failed', err));
   }
 }
-//---------- journal ----------
+///---------- the tool bar: Warm-up, Conditioning, Journal ----------
 
-/* The notepad floats over the content, because the journal is not somewhere you go: it is a thought
- * you catch mid-set, from whatever screen you are on (owner decision after run 1: floating, not a
- * header pill). Run 1 moved it into the header because a free-floating button ended up on top of
- * other controls, so this one has rules that keep it out of the way:
+/* Run 3, the owner's frame: a dark bar along the bottom with a tip and three round tools. It replaces
+ * the floating journal button (and its drag, snap and stored position). It shows on every signed-in
+ * page except the full-page forms, which keep their own sticky action bar, and it hides while any
+ * dialog is open (css/style.css), so there is only ever one bar at the bottom and it never sits on a
+ * control: the page leaves room for it under the last one.
  *
- *   - it starts bottom right, above the phone's tab bar, inside the safe area;
- *   - it can be dragged anywhere between the header and the tab bar and stays exactly where it is
- *     dropped (owner decision: it floats wherever it is dragged, no snapping to an edge);
- *   - the page gets bottom padding (body.has-journal in css/style.css) so the last controls on any
- *     screen scroll clear of it;
- *   - it hides on a form and while any dialog or sheet is open.
- *
- * Where it sits is a device preference, like the theme, not account data. A tap opens the journal and
- * only a real drag moves it, decided by how far the pointer travelled. */
-const JOURNAL_FAB_KEY = 'mypolemagazine-journal-fab';
-const FAB_SIZE = 52;
-const FAB_MARGIN = 12;
-const FAB_SLOP = 6;      // px of travel before a press counts as a drag rather than a tap
-
-const notepadIcon = html`<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor"
+ * The icons are the owner's files in docs/project3/figma-models/icons (stretch, dumbbell, notepad),
+ * inlined path for path so they take the tool's ink. Each tool has its word under it. */
+const stretchIcon = html`<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor"
+  stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <circle cx="12" cy="4.5" r="2"/><path d="M12 20V9"/><path d="M5.5 6.5 12 13l6.5-6.5"/><path d="M2 20h20"/></svg>`;
+const dumbbellIcon = html`<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor"
+  stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <path d="M8.5 12h7"/><rect x="5" y="5" width="3.5" height="14" rx="1.25"/>
+  <rect x="15.5" y="5" width="3.5" height="14" rx="1.25"/><path d="M2 9v6M22 9v6"/></svg>`;
+const notepadIcon = html`<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor"
   stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
   <path d="M7 4h10a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z"/>
   <path d="M9 2v4M15 2v4"/><path d="M8.5 11h7M8.5 15.5h4"/></svg>`;
 
-/* The saved place: x and y are fractions of the width and height it may travel, so the same place
- * survives a rotation or a taller phone. Never moved, or unreadable: bottom right. */
-const clamp = (n) => Math.min(1, Math.max(0, n));
+const TOOLS = [
+  { key: 'warmup', name: 'Warm-up', icon: stretchIcon, tint: 'tint-ice' },
+  { key: 'conditioning', name: 'Conditioning', icon: dumbbellIcon, tint: 'tint-lilac' },
+  { key: 'journal', name: 'Journal', icon: notepadIcon, tint: 'tint-lime' },
+];
 
-function journalFabPos() {
-  try {
-    const saved = JSON.parse(localStorage.getItem(JOURNAL_FAB_KEY) ?? '');
-    if (saved && Number.isFinite(saved.x) && Number.isFinite(saved.y)) {
-      return { x: clamp(saved.x), y: clamp(saved.y) };
-    }
-    if (saved && (saved.side === 'left' || saved.side === 'right') && Number.isFinite(saved.y)) {
-      return { x: saved.side === 'left' ? 0 : 1, y: clamp(saved.y) };
-    }
-  } catch { /* never moved, or storage is off in private mode */ }
-  return { x: 1, y: 1 };
-}
+let toolbarQuietUntil = 0;
 
-function saveJournalFabPos(pos) {
-  try { localStorage.setItem(JOURNAL_FAB_KEY, JSON.stringify(pos)); } catch { /* private mode: it just will not stick */ }
-}
-
-/* The band the button may travel in: below the header (sticky, so its bottom edge is its height) and
- * above the phone's tab bar when that bar is fixed along the bottom, otherwise above the bottom of the
- * viewport. A button under either bar is one nobody can press, and one over a bar covers its tabs. */
-function journalFabBand() {
-  const bar = $('.topbar');
-  const nav = $('#nav');
-  const top = bar && getComputedStyle(bar).display !== 'none' ? Math.max(0, Math.round(bar.getBoundingClientRect().bottom)) : 0;
-  const fixed = nav && !nav.hidden && getComputedStyle(nav).position === 'fixed';
-  const floor = Math.round(fixed ? nav.getBoundingClientRect().top : window.innerHeight);
-  return { top, floor };
-}
-
-/* How far the button may travel on each axis, never negative, so a window smaller than the button
- * puts it in the corner rather than off the edge. */
-function fabRoom() {
-  const { top, floor } = journalFabBand();
-  return {
-    top,
-    x: Math.max(0, window.innerWidth - FAB_SIZE - 2 * FAB_MARGIN),
-    y: Math.max(0, floor - top - FAB_SIZE - 2 * FAB_MARGIN),
-  };
-}
-
-function placeJournalFab() {
-  const fab = $('#journal-fab');
-  if (!fab || fab.hidden) return;
-  const { x, y } = journalFabPos();
-  const room = fabRoom();
-  fab.style.left = `${Math.round(FAB_MARGIN + x * room.x)}px`;
-  fab.style.top = `${Math.round(room.top + FAB_MARGIN + y * room.y)}px`;
-  fab.classList.toggle('on-left', x < 0.5);
-}
-
-function journalButton() {
-  const existing = $('#journal-fab');
+function toolBar() {
+  const existing = $('#toolbar');
   if (existing) return existing;
-  document.body.insertAdjacentHTML('beforeend', String(html`
-    <button type="button" class="journal-fab" id="journal-fab" hidden aria-haspopup="dialog"
-      aria-label="Open journal" data-tip="Journal">${notepadIcon}</button>`));
-  const fab = $('#journal-fab');
-  wireJournalFab(fab);
-  return fab;
+  app.insertAdjacentHTML('afterend', String(html`
+    <div class="toolbar-wrap" id="toolbar" hidden>
+      <div class="toolbar" role="group" aria-label="Training tools">
+        <p class="toolbar-tip">Remember to practice both sides.</p>
+        <div class="toolbar-tools">
+          ${TOOLS.map((t) => html`<button type="button" class="tool" data-tool="${t.key}" aria-haspopup="dialog">
+            <span class="tool-disc ${t.tint}">${t.icon}</span><span class="tool-name">${t.name}</span>
+          </button>`)}
+        </div>
+      </div>
+    </div>`));
+  const bar = $('#toolbar');
+  bar.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-tool]');
+    if (!btn) return;
+    if (performance.now() < toolbarQuietUntil) return;
+    if (btn.dataset.tool === 'journal') openJournal();
+    else openNotepad(btn.dataset.tool);
+  });
+  return bar;
 }
 
-function wireJournalFab(fab) {
-  let dragging = false;
-  let engaged = false;      // true once the press has travelled far enough to be a drag
-  let travelled = 0;
-  let startX = 0;
-  let startY = 0;
-  let startLeft = 0;
-  let startTop = 0;
-  let room = { top: 0, x: 0, y: 0 };      // where it may travel, measured when it is picked up
+//---------- notepads: Warm-up and Conditioning ----------
 
-  /* While held it follows the finger, but only inside the band between the bars. */
-  const hold = (value, from, span) => Math.round(Math.min(Math.max(value, from), from + span));
+/* Two standing notes, not diaries: the routine a dancer reads before class and the strength plan with
+ * its current numbers. One component, two sets of words (only the copy and the stored kind differ).
+ *
+ * It opens on the saved text with the keyboard closed, because reading is the main job; tapping the
+ * text is all it takes to edit. It saves by itself 1.5 s after the last keystroke, when the box loses
+ * focus, and on close, and says which of those states it is in at the top, where a phone keyboard
+ * never covers it. Every change is also kept on the device until the server confirms it, so a dropped
+ * connection loses nothing. Until supabase/notepads.sql has been run, the drawer explains that instead. */
+const NOTEPADS = {
+  warmup: {
+    title: 'Warm-up', line: 'Your routine, ready before every class.', icon: stretchIcon, tint: 'tint-ice',
+    placeholder: 'One exercise per line, for example:\nWrist circles · 10 each way\nShoulder rolls · 10\nCat-cow · 8\nLunge stretch · 30 s each side\nSplits prep · 3 × 30 s, left side first',
+  },
+  conditioning: {
+    title: 'Conditioning', line: 'Your strength plan and current numbers.', icon: dumbbellIcon, tint: 'tint-lilac',
+    placeholder: 'One exercise per line, for example:\nPole sits · 3 × 20 s\nInverts (spotted) · 3 × 5\nHollow hold · 3 × 20 s\nLeg lifts · 2 × 8 each side\nBand pull-aparts · red band',
+  },
+};
+const PAD_SAVE_AFTER = 1500;
+const PAD_COUNT_FROM = 4500;
+const padDraftKey = (kind) => `mpm.notepad.draft.${kind}`;
+const readPadDraft = (kind) => { try { return localStorage.getItem(padDraftKey(kind)); } catch { return null; } };
+const writePadDraft = (kind, text) => { try { localStorage.setItem(padDraftKey(kind), text); } catch { /* private mode */ } };
+const clearPadDraft = (kind) => { try { localStorage.removeItem(padDraftKey(kind)); } catch { /* private mode */ } };
 
-  fab.addEventListener('pointerdown', (e) => {
-    if (e.pointerType === 'mouse' && e.button !== 0) return;
-    dragging = true;
-    engaged = false;
-    travelled = 0;
-    startX = e.clientX;
-    startY = e.clientY;
-    const box = fab.getBoundingClientRect();
-    startLeft = box.left;
-    startTop = box.top;
-    room = fabRoom();
-    fab.setPointerCapture(e.pointerId);
+/* The notepad on show: { kind, el, savedBody, updatedAt, saving, again, timer, ready }. */
+let pad = null;
+
+function padDialog() {
+  let dialog = $('#notepad-drawer');
+  if (dialog) return dialog;
+  document.body.insertAdjacentHTML('beforeend',
+    '<dialog class="drawer notepad-drawer" id="notepad-drawer" aria-labelledby="notepad-title" tabindex="-1"></dialog>');
+  dialog = $('#notepad-drawer');
+  dialog.addEventListener('click', (e) => {
+    if (e.target === dialog) dialog.close();
+    if (e.target.closest('#notepad-close')) dialog.close();
+    if (e.target.closest('[data-pad-retry]')) savePadNow({ force: true });
+    if (e.target.closest('[data-pad-reload]') && pad) loadNotepad(pad.kind);
   });
-
-  fab.addEventListener('pointermove', (e) => {
-    if (!dragging) return;
-    const dx = e.clientX - startX;
-    const dy = e.clientY - startY;
-    travelled = Math.max(travelled, Math.abs(dx), Math.abs(dy));
-    if (travelled <= FAB_SLOP) return;
-    if (!engaged) {
-      engaged = true;
-      fab.classList.add('dragging');
-    }
-    fab.style.left = `${hold(startLeft + dx, FAB_MARGIN, room.x)}px`;
-    fab.style.top = `${hold(startTop + dy, room.top + FAB_MARGIN, room.y)}px`;
+  /* Closing never loses typed text: whatever is unsaved goes now. */
+  dialog.addEventListener('close', () => {
+    if (pad?.ready) savePadNow();
   });
-
-  const release = () => {
-    if (!dragging) return;
-    dragging = false;
-    fab.classList.remove('dragging');
-    if (!engaged) return;                       // a tap: nothing moved, so nothing to save
-
-    /* It stays exactly where it was dropped. */
-    const box = fab.getBoundingClientRect();
-    saveJournalFabPos({
-      x: room.x ? clamp((box.left - FAB_MARGIN) / room.x) : 1,
-      y: room.y ? clamp((box.top - room.top - FAB_MARGIN) / room.y) : 1,
-    });
-    /* A drag ends with a click event on the same element: remember it so dropping the button does
-     * not also open the journal. A touch drag usually sends no click, so the flag also expires on its
-     * own; otherwise it would swallow the dancer's next real tap. */
-    fab.dataset.moved = '1';
-    setTimeout(() => { delete fab.dataset.moved; }, 400);
-    placeJournalFab();
-  };
-  fab.addEventListener('pointerup', release);
-  fab.addEventListener('pointercancel', release);
-
-  fab.addEventListener('click', (e) => {
-    if (fab.dataset.moved) {
-      delete fab.dataset.moved;
-      e.preventDefault();
-      e.stopPropagation();
-      return;
-    }
-    openJournal();
-  });
-
-  /* A rotation, a resize, or a phone's browser bar sliding away all move the bars out from under it. */
-  addEventListener('resize', placeJournalFab);
-  addEventListener('orientationchange', placeJournalFab);
+  return dialog;
 }
+
+function padState(text, { error = false, action = '', title = '' } = {}) {
+  const box = $('#notepad-state');
+  if (!box) return;
+  box.classList.toggle('is-error', error);
+  box.innerHTML = String(html`${error ? html`<span class="err-mark" aria-hidden="true">!</span>` : ''}<span ${title ? raw(`title="${esc(title)}"`) : ''}>${text}</span>${action === 'retry'
+    ? html`<button type="button" class="btn secondary btn-sm" data-pad-retry>Retry</button>`
+    : action === 'save' ? html`<button type="button" class="btn secondary btn-sm" data-pad-retry>Save now</button>`
+      : action === 'reload' ? html`<button type="button" class="btn secondary btn-sm" data-pad-reload>Retry</button>` : ''}`);
+}
+
+function padCount() {
+  const count = $('#notepad-count');
+  if (!count || !pad?.el) return;
+  const n = pad.el.value.length;
+  count.hidden = n < PAD_COUNT_FROM;
+  count.textContent = `${n.toLocaleString('en-GB')} of ${store.NOTEPAD_MAX.toLocaleString('en-GB')} characters`;
+}
+
+const fullDate = (iso) => (iso ? new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : '');
+
+async function savePadNow({ force = false } = {}) {
+  const p = pad;
+  if (!p?.ready || !p.el) return;
+  clearTimeout(p.timer);
+  if (p.saving) { p.again = true; return; }
+  const text = p.el.value;
+  if (!force && text === p.savedBody) {
+    clearPadDraft(p.kind);
+    return;
+  }
+  p.saving = true;
+  if (pad === p) padState('Saving…');
+  p.el.setAttribute('aria-busy', 'true');
+  try {
+    const { updatedAt } = await store.saveNotepad(p.kind, text);
+    p.savedBody = text;
+    p.updatedAt = updatedAt;
+    if (readPadDraft(p.kind) === text) clearPadDraft(p.kind);
+    if (pad === p && p.el.value === text) padState('Saved · updated just now', { title: fullDate(updatedAt) });
+  } catch (err) {
+    if (pad === p) padState(err.setup ? err.message : 'Couldn’t save. Your changes are kept on this device.', { error: true, action: 'retry' });
+  } finally {
+    p.saving = false;
+    p.el.removeAttribute('aria-busy');
+    if (p.again) { p.again = false; savePadNow(); }
+  }
+}
+
+function drawPadBody(kind, html_) {
+  const body = $('#notepad-body');
+  if (body) body.innerHTML = String(html_);
+}
+
+async function loadNotepad(kind) {
+  const n = NOTEPADS[kind];
+  const p = { kind, el: null, savedBody: '', updatedAt: null, saving: false, again: false, timer: 0, ready: false };
+  pad = p;
+  padState('Loading…');
+  drawPadBody(kind, html`<div class="pad-loading" aria-hidden="true"></div>`);
+  let saved = null;
+  try {
+    saved = await store.getNotepad(kind);
+  } catch (err) {
+    if (pad !== p) return;
+    if (err.setup) {
+      padState('');
+      drawPadBody(kind, html`<div class="win-inner pad-setup">
+        <h3>Notepads aren’t switched on yet</h3>
+        <p>Run <code>supabase/notepads.sql</code> once in the Supabase SQL editor, then reload. Your journal works without it.</p>
+      </div>`);
+    } else {
+      padState('Couldn’t load this notepad.', { error: true, action: 'reload' });
+      drawPadBody(kind, '');
+    }
+    return;
+  }
+  if (pad !== p) return;
+  p.savedBody = saved?.body ?? '';
+  p.updatedAt = saved?.updatedAt ?? null;
+  const draft = readPadDraft(kind);
+  const unsaved = draft !== null && draft !== p.savedBody;
+  drawPadBody(kind, html`
+    <label class="sr-only" for="notepad-text">${n.title} notes</label>
+    <textarea id="notepad-text" class="pad-text" maxlength="${store.NOTEPAD_MAX}" spellcheck="true"
+      placeholder="${n.placeholder}" aria-describedby="notepad-state">${unsaved ? draft : p.savedBody}</textarea>
+    <p class="pad-count muted" id="notepad-count" hidden></p>`);
+  p.el = $('#notepad-text');
+  p.ready = true;
+  if (unsaved) padState('Not saved yet', { error: true, action: 'save' });
+  else if (draft !== null) { clearPadDraft(kind); padState(p.updatedAt ? updatedLabel(p.updatedAt) : 'Nothing saved yet', { title: fullDate(p.updatedAt) }); }
+  else padState(p.updatedAt ? updatedLabel(p.updatedAt) : 'Nothing saved yet', { title: fullDate(p.updatedAt) });
+  padCount();
+  p.el.addEventListener('input', () => {
+    writePadDraft(kind, p.el.value);
+    padCount();
+    padState('Editing…');
+    clearTimeout(p.timer);
+    p.timer = setTimeout(() => savePadNow(), PAD_SAVE_AFTER);
+  });
+  p.el.addEventListener('blur', () => savePadNow());
+}
+
+function openNotepad(kind) {
+  const n = NOTEPADS[kind];
+  if (!n) return;
+  const dialog = padDialog();
+  dialog.innerHTML = String(html`
+    <div class="win-strip drawer-strip">
+      <span class="tool-disc tool-disc-sm ${n.tint}">${n.icon}</span>
+      <h2 id="notepad-title">${n.title}</h2>
+      <button type="button" class="icon-btn strip-x" id="notepad-close" aria-label="Close ${n.title}" title="Close">${crossIcon}</button>
+    </div>
+    <div class="drawer-body">
+      <p class="drawer-line">${n.line}</p>
+      <div class="drawer-meta">
+        <span class="muted">Private: only you can see this.</span>
+        <span class="pad-state" id="notepad-state" aria-live="polite"></span>
+      </div>
+      <div class="pad-body" id="notepad-body"></div>
+    </div>`);
+  if (!dialog.open) dialog.showModal();
+  /* No autofocus: reading comes first, so the phone keyboard stays closed until the text is tapped.
+   * The drawer itself takes focus; Tab goes on to the close button and the note. */
+  dialog.focus();
+  loadNotepad(kind);
+}
+
+//---------- journal ----------
 
 const pad2 = (n) => String(n).padStart(2, '0');
 const localDay = (d = new Date()) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
@@ -4846,12 +5023,15 @@ function drawJournalPicked() {
 
 function journalDrawer() {
   return html`
-    <dialog class="journal-drawer" id="journal-drawer" aria-labelledby="journal-title">
-      <div class="journal-head">
+    <dialog class="drawer journal-drawer" id="journal-drawer" aria-labelledby="journal-title">
+      <div class="win-strip drawer-strip">
+        <span class="tool-disc tool-disc-sm tint-lime">${notepadIcon}</span>
         <h2 id="journal-title">Journal</h2>
-        <button type="button" class="icon-btn plain" id="journal-close" aria-label="Close journal"
+        <button type="button" class="icon-btn strip-x" id="journal-close" aria-label="Close Journal"
           title="Close">${crossIcon}</button>
       </div>
+      <div class="drawer-body">
+      <p class="drawer-line">Today’s session, by date. <span class="muted">Private: only you can see this.</span></p>
       <form class="journal-compose" id="journal-form">
         ${dateField({ id: 'journal-date', name: 'date', value: localDay(), label: 'Date of this entry' })}
         <textarea name="body" id="journal-body" rows="4" maxlength="2000"
@@ -4867,6 +5047,7 @@ function journalDrawer() {
         </div>
       </form>
       <ol class="journal-list" id="journal-list" aria-label="Past entries"></ol>
+      </div>
     </dialog>`;
 }
 

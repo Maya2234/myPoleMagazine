@@ -67,7 +67,34 @@ These settle the run 1 design conflicts. They override the matching "existing co
 - **Journal:** keep the **floating** journal button, not the header pill (conflict C7). It must still never cover another control.
 - **Tests:** the acceptance checklist covers only what's necessary (see the designer and QA agent files).
 
+## Owner direction for run 3 (2026-11-30): one standard UI from the owner's Home frame
+
+The owner designed the Home page in Figma: **`docs/project3/figma-models/owner/02-home.svg`** (render: `02-home.png`, close-ups: `02-home-closeup-heading.png`, `02-home-closeup-sidebar.png`). It is 1440 × 900 (desktop). **This frame is now the style source for the whole app.** It overrides the mood board wherever they differ.
+
+1. **Home matches the frame** at desktop width, and adapts sensibly to a 375 px phone (the frame has no phone version: the designer decides the phone layout and says so).
+2. **Standardise every component app-wide on the frame's styling.** All buttons, × close/remove buttons, status pickers, level meters, chips, cards, panels, headers and nav across every screen use the same few components, so the app looks like one system. Reuse one component wherever two screens do the same job.
+3. **Colours: only the palette.** Paper `#FDFCFB`, Ink `#0F0E1A`, Magenta `#EC0E88`, Deep magenta `#C2096F`, Muted `#686480` (the frame's `#6B6480` is the same token), Border `#8E86A0`, Lime `#D0EC21`, Lilac tint `#F4D0F2` (frame: `#F4D0F3`), Ice tint `#D3F0FE` (frame: `#D4F0FF`). **No other colours in the UI.** Exact graphic files (stickers, wordmarks) keep their own colours.
+4. **What the frame shows, read from the file:**
+   - **Windows.** The page header and each main panel are "windows": 1 px ink border, 8 px radius, a **hard ink shadow offset 4–5 px with no blur**, and a lilac title strip. The header's strip reads "myPoleMagazine / Home" (the page name changes per page) with minimise / maximise / close boxes at the right: **decoration only** (not focusable, hidden from screen readers).
+   - **Nav.** Active tab: lilac fill, magenta border, a 4-point sparkle icon, ~8 px radius. Other tabs: plain ink text with the **first letter underlined** (Moves, Dictionary, Community). "My profile": an outlined box with a magenta @ icon, at the right.
+   - **Sidebar (Home).** A lilac window: "HI, <USERNAME>" in deep-magenta caps; the avatar in an ice-tint frame with a dotted pattern; the "Back to the POLE" sticker; a stat card "ON YOUR LIST / 03 / goals to work towards" (big deep-magenta number); "You are my other me" with a heart.
+   - **Main panel.** A lilac strip with the three-star line at its top-left; the heading "Current goals" in **Jersey 25** (wide letter spacing) with the 4-point sparkle (ice fill, ink outline) before it; a deep-magenta pill "+ Add goal". Column labels MOVE / STATUS / LEVEL in small muted caps. Each goal is a row card: 1 px border, a **magenta bar on its left edge**, a drag handle, the name large, "Goal 01" under it in muted, a **lilac status pill with a ▼ caret**, the **level meter** (magenta dashes in an ice-tint box), and an ink ×.
+   - **Hint chip.** "Drag to reorder" on lime, with a × to dismiss it.
+   - **Bottom bar.** A dark ink bar with a tip ("Remember to practice both sides.") and three round buttons: **stretch** (ice), **dumbbell** (lilac), **journal** (lime).
+5. **Two new features: Warm-up and Conditioning notepads.** The stretch button opens a **Warm-up** notepad and the dumbbell opens a **Conditioning** notepad: two separate features where a dancer saves their warm-up and conditioning details (routines, sets/reps, stretches, notes). They are private to the dancer, like the journal. They need a new table: **needs schema**. The developer writes `supabase/notepads.sql` for the owner to run, and the app shows a clear setup hint (like the journal's) until it is run.
+6. **Journal.** The journal moves into the bottom bar, next to the two notepads. Owner's earlier "floating journal button" decision is superseded by this frame; the designer states whether the bar shows on every signed-in page (preferred: yes, so the three tools are always one tap away) and makes sure it never covers another control.
+7. **Owner decisions taken with this run:** the red emoji heart is off-palette, so use a **magenta heart** instead; the sticker keeps its own colours (it is an exact graphic).
+
+**Exact graphics (in `assets/figma/`, cut from the owner's frame, vectors unchanged):** `back-to-the-pole.svg` (sidebar sticker), `star-strip.svg` (three stars on a line), `sparkle.svg` (4-point sparkle, ice fill), `sparkle-outline.svg` (the active nav tab's deep-magenta outline sparkle), `at-icon.svg` (the magenta "@" on My profile). Existing: `wordmark-star.svg` / `wordmark-star-on-dark.svg`, `heel-icon.svg`, `asterisk.svg`. Icons for the bar (match the journal icon's style, 24 px grid, 2 px round strokes): `docs/project3/figma-models/icons/stretch.svg`, `dumbbell.svg`, `notepad.svg`. **Do not redraw any of these.** If a graphic is needed that isn't here, say so in your report; the owner will export it.
+
+**Fonts:** headings use **Jersey 25** (Google Fonts, OFL), self-hosted as `assets/fonts/Jersey25-Regular.ttf` (in place; licence `assets/fonts/OFL-Jersey25.txt`, from google/fonts). `@font-face` falls back to IBM Plex Sans SemiBold while it loads. Everything else stays IBM Plex Sans.
+
+**Scope for this run:** Home (full), the app-wide component standard (every screen picks up the shared components and tokens), and the two notepads. Other screens are restyled through shared components only, not redesigned.
+
 ## Testing on the real app
+
+**Run 3 note:** if the real app at `http://localhost:8123` shows the login page (the owner is signed out), test on the **mock app at `http://localhost:8765`** instead. It is the real code with an in-memory fake database (fake data, no account, nothing to sign in to; data resets on a full page reload, so navigate with links rather than reloading mid-test). Say in your report which one you used.
+
 
 - The app runs at `http://localhost:8123` (launch config `mypolemagazine` in `.claude/launch.json`) against the owner's **real** Supabase account, already signed in by the owner in the browser pane.
 - **Never sign in, sign out, or type a password.** If the app shows the login screen, stop and report that the owner needs to sign in.

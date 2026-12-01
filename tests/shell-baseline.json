@@ -1,10 +1,10 @@
 {
-  "cache": "mypolemagazine-v150",
+  "cache": "mypolemagazine-v155",
   "files": {
-    "index.html": "61ec344fd8d15896",
-    "css/style.css": "e2347f6d83fa88d9",
-    "js/app.js": "1093c4e9f36de989",
-    "js/store.js": "dc7edbf4f5ef3065",
+    "index.html": "61c5e3cda999bc2d",
+    "css/style.css": "658db38f669b0e59",
+    "js/app.js": "b4f195dc56469150",
+    "js/store.js": "14f872aa15845ca8",
     "js/supabase.js": "491d7b9508df6c35",
     "manifest.webmanifest": "d5ee8f6ff7022cec",
     "icons/icon.svg": "b1560b85eb4c0b57",
@@ -21,6 +21,7 @@
     "assets/fonts/IBMPlexSans-Italic.woff2": "5eeffbe5e6de923c",
     "assets/fonts/IBMPlexSans-SemiBold.woff2": "0fe2655c3c88b0b4",
     "assets/fonts/IBMPlexSans-SemiBoldItalic.woff2": "9967b1df279cf40d",
+    "assets/fonts/Jersey25-Regular.ttf": "4d4acdd89a748e95",
     "assets/figma/heel-icon.svg": "7e1f818d20794a12",
     "assets/figma/wordmark.svg": "7bbc300ba2b625d7",
     "assets/figma/wordmark-on-dark.svg": "192a54bdf3e18fc0",
@@ -29,6 +30,12 @@
     "assets/figma/dancer-wordmark.png": "887ce3c5b526bc1a",
     "assets/figma/flourish.png": "9e086c65c7182cdb",
     "assets/figma/flourish-trail.svg": "a957dbb9e1b5068b",
-    "assets/figma/asterisk.svg": "06e29f6d827bd990"
+    "assets/figma/asterisk.svg": "06e29f6d827bd990",
+    "assets/figma/wordmark-star.svg": "e5c2e1e57336be1e",
+    "assets/figma/sparkle.svg": "0f6fbdf8dc315e52",
+    "assets/figma/sparkle-outline.svg": "13eee16d50645c29",
+    "assets/figma/at-icon.svg": "490741fdec69cb49",
+    "assets/figma/star-strip.svg": "4ca7d9dbc11373f7",
+    "assets/figma/back-to-the-pole.svg": "2ef1f6a3f78f5d2e"
   }
 }

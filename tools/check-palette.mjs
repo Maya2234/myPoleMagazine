@@ -133,6 +133,9 @@ const ratio = (a, b) => {
   return Math.round(((hi + 0.05) / (lo + 0.05)) * 100) / 100;
 };
 
+/* Run 3 (design plan 1.2): the pairs follow what the owner's frame draws. The primary button is paper
+ * on deep magenta; anything on a lilac, ice or lime fill is --on-tint; the status, level and goal ramps
+ * are gone (every status pill is lilac with a marker, every community level one chip style). */
 const TEXT = [
   ['body ink on paper', '--ink', '--paper'],
   ['body ink on surface', '--ink', '--surface'],
@@ -140,27 +143,27 @@ const TEXT = [
   ['muted on paper', '--muted', '--paper'],
   ['accent-strong (links, eyebrows) on surface', '--accent-strong', '--surface'],
   ['accent-strong on paper', '--accent-strong', '--paper'],
-  ['accent-strong on accent-soft (count pill, level badge)', '--accent-strong', '--accent-soft'],
-  ['label on a primary button', '--accent-ink', '--accent'],
+  ['on-tint on accent-soft (status pills, active tab, selected chips)', '--on-tint', '--accent-soft'],
+  ['label on a primary button', '--on-deep', '--deep'],
+  ['label on the login button (magenta)', '--accent-ink', '--accent'],
+  ['on-tint on ice (meter box, Warm-up tool)', '--on-tint', '--ice'],
+  ['on-tint on lime (hint chip, Journal tool)', '--on-tint', '--lime'],
+  ['ink on a window strip / tinted window', '--ink', '--win-tint'],
   ['bar ink on bar', '--bar-ink', '--bar'],
+  ['tip on the tool bar', '--bar-tip', '--bar'],
   ['danger ink on surface', '--danger', '--surface'],
   ['toast ink on a danger fill', '--danger-ink', '--danger'],
-  ['goal fg on goal bg', '--goal-fg', '--goal-bg'],
-  ['progress fg on progress bg', '--progress-fg', '--progress-bg'],
-  ['achieved fg on achieved bg', '--achieved-fg', '--achieved-bg'],
-  ['lvl1 fg on lvl1 bg', '--lvl1-fg', '--lvl1-bg'],
-  ['lvl2 fg on lvl2 bg', '--lvl2-fg', '--lvl2-bg'],
-  ['lvl3 fg on lvl3 bg', '--lvl3-fg', '--lvl3-bg'],
   ['ink on a field', '--ink', '--field'],
   ['muted (placeholder) on a field', '--muted', '--field'],
-  ['"Pole" in the header wordmark on the bar', '--bar-accent', '--bar'],
-  ['label on a hovered primary button', '--accent-ink', '--accent-hover'],
 ];
 const SHAPE = [
   ['accent fill on a neutral surface', '--accent', '--surface'],
   ['accent fill on surface-2 (segmented track)', '--accent', '--surface-2'],
+  ['accent (meter dashes) on ice', '--accent', '--ice'],
+  ['accent on accent-soft', '--accent', '--accent-soft'],
   ['border (fields, tappable cards) on paper', '--border', '--paper'],
   ['border on surface', '--border', '--surface'],
+  ['window border on paper', '--win-border', '--paper'],
   ['wordmark ink on the login star', '--ink', '--star'],
   ['login star on paper', '--star', '--paper'],
 ];
@@ -192,14 +195,16 @@ for (const m of css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*
   if (!/background(-color)?:\s*var\(--accent-soft\)/.test(body)) continue;
   softRules++;
   const sel = m[1].trim().replace(/\s+/g, ' ').split(/[,\n]/).pop().trim();
-  if (/var\(--accent\)/.test(body)) {
+  /* Run 3: in dark mode --accent-strong and --ink are light, and --accent-soft stays lilac, so text on
+   * a lilac fill must be --on-tint. */
+  if (/var\(--accent\)/.test(body) || /(^|[;\s])color:\s*var\(--(accent-strong|ink|muted)\)/.test(body)) {
     pinkBad++;
     console.log(`       ${sel}`);
   }
 }
 if (pinkBad) {
   failed++;
-  console.log(`  FAIL ${pinkBad} of ${softRules} rule(s) drawing on an --accent-soft fill still use var(--accent)`);
+  console.log(`  FAIL ${pinkBad} of ${softRules} rule(s) drawing on an --accent-soft fill still use var(--accent), or set lilac-on-lilac / light text on it`);
 } else {
   console.log(`  ok   ${softRules} rule(s) paint on --accent-soft; none draws a var(--accent) edge`);
 }

@@ -38,108 +38,111 @@
   font-family: "IBM Plex Sans"; font-style: italic; font-weight: 600 700; font-display: swap;
   src: url("../assets/fonts/IBMPlexSans-SemiBoldItalic.woff2") format("woff2");
 }
+/* Jersey 25 (SIL OFL, licence in assets/fonts/OFL-Jersey25.txt) for page and window titles only. If the
+   file is missing the second source loads, so titles fall back to Plex SemiBold with no faux bold. */
+@font-face {
+  font-family: "MPM Heading"; font-style: normal; font-weight: 400; font-display: swap;
+  src: url("../assets/fonts/Jersey25-Regular.ttf") format("truetype"),
+       url("../assets/fonts/IBMPlexSans-SemiBold.woff2") format("woff2");
+}
 
 :root {
   color-scheme: light dark;
 
-  /* THE ONE RULE OF THIS PALETTE: --accent is for FILLS and --accent-strong is for INK. A pink that
-     looks right behind a dark label is glare the moment it is used for words on white, so anything
-     that is read as text - links, eyebrows, the count pill, the level badge, hovers - takes
-     --accent-strong, and anything that is a shape - a button, an active pill, a meter, a border, an
-     outline - takes --accent. Please do not undo this: it is what makes one hot pink feel like a
-     palette instead of a highlighter. */
-  --paper: #fdfcfb;          /* the page: mood-board paper, a whisper of warmth, never a bare white */
-  --surface: #ffffff;        /* cards, panels, fields */
-  --surface-2: #f0eff3;      /* fills that sit on a surface: tracks, chips, quiet chips */
-  --ink: #0f0e1a;            /* text: the mood board's ink (owner decision after run 1) */
-  --muted: #686480;          /* second-rank text, labels, captions */
-  --line: #e9e7ee;           /* every hairline */
-  --accent: #ec0e88;         /* hot pink as a FILL: buttons, active pills, meters, borders */
-  --accent-ink: #0f0e1a;     /* the label that sits on --accent (board ink: 4.54:1 on the magenta) */
-  --accent-soft: #f8ddf6;    /* the faintest pink (board lilac, one step lighter): selected rows */
-  --accent-strong: #c2096f;  /* hot pink as INK: deep enough to read on white (~7:1) where the fill
-                                pink manages only ~4:1. It is also what draws the BORDER of a selected
-                                row: a pink edge on a pink fill has to be this deep pink, because
-                                --accent on --accent-soft is only 2.99:1 and the edge stops reading as
-                                an edge. So the rule is by background, not by element: on a neutral
-                                surface a shape takes --accent, on a pink one it takes --accent-strong. */
-  --accent-hover: #f0409f;   /* what a pink button lightens to under the pointer: lighter, because its
-                                label is dark, so brightening raises the contrast rather than eating
-                                into it */
-  --bar: #0f0e1a;            /* the header and the phone tab bar: the same board ink as the text */
-  --bar-ink: #f7f6f8;
-  --bar-accent: #f0409f;     /* "Pole" in the header wordmark: readable pink on the bar */
-  --border: #8e86a0;         /* outlines of fields, secondary buttons and TAPPABLE cards (3:1) */
-  --field: #d3f0fe;          /* ice: the fill of every text field */
-  --star: #ec0e88;           /* the star behind the login wordmark */
+  /* Run 3: the owner's Home frame (docs/project3/figma-models/owner/02-home.svg) is the style source.
+     Nine palette colours and nothing else: Paper #FDFCFB, Ink #0F0E1A, Magenta #EC0E88, Deep magenta
+     #C2096F, Muted #686480, Border #8E86A0, Lime #D0EC21, Lilac #F4D0F2, Ice #D3F0FE. Dark mode keeps
+     neutral greys for the big surfaces (owner convention); small tinted parts keep their palette fill
+     and take --on-tint text in both themes.
+
+     THE RULES: --accent (magenta) is for SHAPES - meter dashes, focus ring, button edge, heart.
+     --accent-strong is pink as TEXT on paper (links, eyebrows, errors). --deep is the primary button
+     fill and the goal bar. Anything sitting on a lilac, ice, lime or magenta fill takes --on-tint.
+     An edge drawn on a tint is ink or --deep, never --border or --accent. */
+  --paper: #fdfcfb;
+  --surface: #fdfcfb;
+  --surface-2: #f4d0f2;
+  --ink: #0f0e1a;
+  --muted: #686480;
+  --line: #f4d0f2;
+  --accent: #ec0e88;
+  --accent-ink: #0f0e1a;
+  --accent-soft: #f4d0f2;
+  --accent-strong: #c2096f;
+  --deep: #c2096f;
+  --on-deep: #fdfcfb;
+  --on-tint: #0f0e1a;
+  --ice: #d3f0fe;
+  --lime: #d0ec21;
+  --win-tint: #f4d0f2;
+  --win-border: #0f0e1a;
+  --win-shadow: #0f0e1a;
+  --bar: #0f0e1a;
+  --bar-ink: #fdfcfb;
+  --bar-tip: #f4d0f2;
+  --border: #8e86a0;
+  --field: #d3f0fe;
+  --star: #ec0e88;
   --focus: #ec0e88;
-  --danger: #c3284d;
-  --danger-ink: #fff4f8;     /* the label that sits ON a danger fill - the error toast, a danger
-                                button under the pointer. Like --accent-ink, it is a separate token
-                                because the fill has to be readable in one theme and its own label
-                                in the other. */
+  --danger: #c2096f;
+  --danger-ink: #fdfcfb;
 
-  /* Move states and community difficulty both read as one ramp of the palette - quiet grey, pink,
-     deep plum - so "how far along" and "how hard" are told the same way, and the top of the ramp is
-     a colour rather than a black slab. */
-  --goal-bg: #f0eff3;     --goal-fg: #55515e;
-  --progress-bg: #f8ddf6; --progress-fg: #c2096f;
-  --achieved-bg: #0f0e1a; --achieved-fg: #f8ddf6;
-  --lvl1-bg: #f0eff3;     --lvl1-fg: #55515e;
-  --lvl2-bg: #f8ddf6;     --lvl2-fg: #c2096f;
-  --lvl3-bg: #0f0e1a;     --lvl3-fg: #f8ddf6;
-  --lvl1-fill: #c8c5d0;   --lvl2-fill: #ec0e88;   --lvl3-fill: #0f0e1a;
+  /* Shape, depth and spacing, read from the frame. Only windows cast the hard shadow. */
+  --radius-win: 8px;
+  --radius-card: 6px;
+  --radius-ctl: 5px;
+  --radius-inner: 4px;
+  --win-off: 5px;
+  --shadow-win: var(--win-off) var(--win-off) 0 0 var(--win-shadow);
+  --shadow-lift: 3px 3px 0 0 var(--win-shadow);
+  --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 24px; --sp-6: 32px;
 
-  --radius: 12px;
-  --radius-sm: 8px;
+  --radius: 8px;
+  --radius-sm: 6px;
   --radius-field: 6px;
   --radius-pill: 999px;
   --shadow-float: 0 18px 48px rgb(17 16 22 / 18%), 0 2px 6px rgb(17 16 22 / 8%);
   /* Every avatar on every screen is sized from this one number, and the circle and its inset
    * multiply together, so the shoe keeps the same share of the circle at any scale. */
   --avatar-scale: 1.25;
-  /* One family everywhere: IBM Plex Sans, self-hosted (assets/fonts, SIL OFL). Titles are its
-     SemiBold; the serif is gone (owner decision after run 1). --serif and --display stay as names so
-     older rules keep working, but they point at the same stack. */
+  /* IBM Plex Sans for everything; Jersey 25 ("MPM Heading") for page and window titles only. */
   --sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+  --font-head: "MPM Heading", var(--sans);
   --serif: var(--sans);
   --display: var(--sans);
 }
+@media (max-width: 700px) { :root { --win-off: 4px; } }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    /* A neutral dark theme in the widely used Material / system style: a near-black page (#121212),
-       surfaces that lift in plain grey steps (#1e1e1e, #2c2c2c), off-white text rather than pure
-       white, and mid-grey hairlines. No colour cast in the greys, so the pink is the only colour on
-       the screen. The pink itself is a step softer than in light mode, the usual move on a dark
-       background, where a fully saturated pink glows. */
+    /* Neutral greys, no colour cast (owner convention); every accent is a palette colour. */
     --paper: #121212;
     --surface: #1e1e1e;
     --surface-2: #2c2c2c;
     --ink: #ececec;
     --muted: #a8a8a8;
     --line: #3a3a3a;
-    --accent: #f0409f;
-    --accent-ink: #121212;
-    --accent-soft: #3d2230;
-    --accent-strong: #ff9cc4;
-    --accent-hover: #f466b3;
+    --accent: #ec0e88;
+    --accent-ink: #0f0e1a;
+    --accent-soft: #f4d0f2;
+    --accent-strong: #f4d0f2;
+    --deep: #c2096f;
+    --on-deep: #fdfcfb;
+    --on-tint: #0f0e1a;
+    --ice: #d3f0fe;
+    --lime: #d0ec21;
+    --win-tint: #2c2c2c;
+    --win-border: #a8a8a8;
+    --win-shadow: #3a3a3a;
     --bar: #1a1a1a;
     --bar-ink: #ececec;
-    --bar-accent: #f0409f;
+    --bar-tip: #f4d0f2;
     --border: #7a7a7a;
     --field: #242424;
     --star: #c2096f;
-    --focus: #f0409f;
-    --danger: #ff7a8f;
-    --danger-ink: #1a1214;
-    --goal-bg: #2c2c2c;     --goal-fg: #d0d0d0;
-    --progress-bg: #3d2230; --progress-fg: #ff9cc4;
-    --achieved-bg: #f0409f; --achieved-fg: #121212;
-    --lvl1-bg: #2c2c2c;     --lvl1-fg: #d0d0d0;
-    --lvl2-bg: #3d2230;     --lvl2-fg: #ff9cc4;
-    --lvl3-bg: #f0409f;     --lvl3-fg: #121212;
-    --lvl1-fill: #5c5c5c;   --lvl2-fill: #f0409f;   --lvl3-fill: #ff9cc4;
+    --focus: #ec0e88;
+    --danger: #f4d0f2;
+    --danger-ink: #121212;
   }
 }
 
@@ -147,64 +150,64 @@
 html[data-theme="light"] {
   color-scheme: light;
   --paper: #fdfcfb;
-  --surface: #ffffff;
-  --surface-2: #f0eff3;
+  --surface: #fdfcfb;
+  --surface-2: #f4d0f2;
   --ink: #0f0e1a;
   --muted: #686480;
-  --line: #e9e7ee;
+  --line: #f4d0f2;
   --accent: #ec0e88;
   --accent-ink: #0f0e1a;
-  --accent-soft: #f8ddf6;
+  --accent-soft: #f4d0f2;
   --accent-strong: #c2096f;
-  --accent-hover: #f0409f;
+  --deep: #c2096f;
+  --on-deep: #fdfcfb;
+  --on-tint: #0f0e1a;
+  --ice: #d3f0fe;
+  --lime: #d0ec21;
+  --win-tint: #f4d0f2;
+  --win-border: #0f0e1a;
+  --win-shadow: #0f0e1a;
   --bar: #0f0e1a;
-  --bar-ink: #f7f6f8;
-  --bar-accent: #f0409f;
+  --bar-ink: #fdfcfb;
+  --bar-tip: #f4d0f2;
   --border: #8e86a0;
   --field: #d3f0fe;
   --star: #ec0e88;
   --focus: #ec0e88;
-  --danger: #c3284d;
-  --danger-ink: #fff4f8;
-  --goal-bg: #f0eff3;     --goal-fg: #55515e;
-  --progress-bg: #f8ddf6; --progress-fg: #c2096f;
-  --achieved-bg: #0f0e1a; --achieved-fg: #f8ddf6;
-  --lvl1-bg: #f0eff3;     --lvl1-fg: #55515e;
-  --lvl2-bg: #f8ddf6;     --lvl2-fg: #c2096f;
-  --lvl3-bg: #0f0e1a;     --lvl3-fg: #f8ddf6;
-  --lvl1-fill: #c8c5d0;   --lvl2-fill: #ec0e88;   --lvl3-fill: #0f0e1a;
+  --danger: #c2096f;
+  --danger-ink: #fdfcfb;
 }
 
 html[data-theme="dark"] {
   color-scheme: dark;
-  /* Identical to the media block above - see the comment there for why these values are these. */
+  /* Identical to the media block above. */
   --paper: #121212;
   --surface: #1e1e1e;
   --surface-2: #2c2c2c;
   --ink: #ececec;
   --muted: #a8a8a8;
   --line: #3a3a3a;
-  --accent: #f0409f;
-  --accent-ink: #121212;
-  --accent-soft: #3d2230;
-  --accent-strong: #ff9cc4;
-  --accent-hover: #f466b3;
+  --accent: #ec0e88;
+  --accent-ink: #0f0e1a;
+  --accent-soft: #f4d0f2;
+  --accent-strong: #f4d0f2;
+  --deep: #c2096f;
+  --on-deep: #fdfcfb;
+  --on-tint: #0f0e1a;
+  --ice: #d3f0fe;
+  --lime: #d0ec21;
+  --win-tint: #2c2c2c;
+  --win-border: #a8a8a8;
+  --win-shadow: #3a3a3a;
   --bar: #1a1a1a;
   --bar-ink: #ececec;
-  --bar-accent: #f0409f;
+  --bar-tip: #f4d0f2;
   --border: #7a7a7a;
   --field: #242424;
   --star: #c2096f;
-  --focus: #f0409f;
-  --danger: #ff7a8f;
-  --danger-ink: #1a1214;
-  --goal-bg: #2c2c2c;     --goal-fg: #d0d0d0;
-  --progress-bg: #3d2230; --progress-fg: #ff9cc4;
-  --achieved-bg: #f0409f; --achieved-fg: #121212;
-  --lvl1-bg: #2c2c2c;     --lvl1-fg: #d0d0d0;
-  --lvl2-bg: #3d2230;     --lvl2-fg: #ff9cc4;
-  --lvl3-bg: #f0409f;     --lvl3-fg: #121212;
-  --lvl1-fill: #5c5c5c;   --lvl2-fill: #f0409f;   --lvl3-fill: #ff9cc4;
+  --focus: #ec0e88;
+  --danger: #f4d0f2;
+  --danger-ink: #121212;
 }
 
 /* ---------- base ---------- */
@@ -237,17 +240,10 @@ main:focus { outline: none; }
   max-width: 820px; margin: 0 auto; padding: 6px 20px; min-height: 56px;
   display: flex; align-items: center; justify-content: space-between; gap: 16px;
 }
-/* Wide screens, signed in: the wordmark at the left and the tabs centred in the bar, with an empty
- * column on the right the same width as the left one so the centre is the bar's true centre. */
-@media (min-width: 701px) {
-  body:not(.signed-out) .topbar-inner { display: grid; grid-template-columns: 1fr auto 1fr; max-width: 1200px; }
-  body:not(.signed-out) .brand { justify-self: start; }
-  #nav { justify-self: center; }
-}
 @media (max-width: 700px) {
   .topbar-inner { padding: 4px 16px; min-height: 52px; }
 }
-/* Signed out, the bar is the Login v2 masthead: paper, a 1 px ink rule, the small star wordmark and
+/* Signed out, the bar is the Login v2 masthead: paper, a 1 px ink rule, the small starless wordmark and
  * "Need help?". Below 960 px the login page drops it: the big wordmark is the header there. */
 body.signed-out .topbar { background: var(--paper); color: var(--ink); border-bottom: 1px solid var(--ink); }
 body.signed-out .topbar-inner { max-width: 1200px; }
@@ -263,18 +259,24 @@ body.signed-out .bar-help {
   body.on-auth .topbar-inner { max-width: none; padding: 2px 24px; min-height: 48px; }
 }
 @media (max-width: 700px) { body.signed-out .bar-help { display: none; } }
-/* The brand is the exported Figma wordmark alone (the owner took the heel logo out of the bar; it
- * stays the favicon). Signed in, the bar is dark in both themes: the paper-lettered star wordmark.
- * Signed out (the login masthead) the star is left out (owner's choice) and the bar is paper: the
- * ink-lettered starless export in light mode, the paper-lettered starless one in dark mode. */
+
+/* The brand is the exported Figma wordmark alone. Signed in, the header is a paper window, so the star
+ * wordmark is the ink-lettered one in light mode and the paper-lettered one in dark mode (owner
+ * confirmed the star in the signed-in header). Signed out (the login masthead) the star is left out. */
 .brand {
   display: inline-flex; align-items: center; gap: 10px; flex: 0 0 auto;
-  min-height: 44px; color: var(--bar-ink); text-decoration: none; line-height: 0;
+  min-height: 44px; color: inherit; text-decoration: none; line-height: 0;
 }
 .brand img { display: block; width: auto; }
 .brand-mark { height: 44px; }
-.brand-mark.on-paper, .brand-mark.on-dark { display: none; }
-body.signed-out .brand-mark.with-star { display: none; }
+.brand-mark.on-paper, .brand-mark.on-dark, .brand-mark.star-dark { display: none; }
+html[data-theme="dark"] .brand-mark.star-dark { display: block; }
+html[data-theme="dark"] .brand-mark.star-light { display: none; }
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme="light"]) .brand-mark.star-dark { display: block; }
+  html:not([data-theme="light"]) .brand-mark.star-light { display: none; }
+}
+body.signed-out .brand-mark.with-star { display: none !important; }
 /* The starless exports are cropped to the lettering: 14 px is the letters' own height. */
 body.signed-out .brand-mark { height: 14px; }
 body.signed-out .brand-mark.on-paper { display: block; }
@@ -284,97 +286,118 @@ html[data-theme="dark"] body.signed-out .brand-mark.on-paper { display: none; }
   html:not([data-theme="light"]) body.signed-out .brand-mark.on-dark { display: block; }
   html:not([data-theme="light"]) body.signed-out .brand-mark.on-paper { display: none; }
 }
-@media (max-width: 700px) {
-  .brand-mark { height: 40px; }
+
+/* ---------- the header window (signed in) ----------
+ * Run 3, the owner's frame: 1 px ink border, 8 px radius, a hard ink shadow, and a lilac strip that
+ * reads "myPoleMagazine / {page}". The three boxes at the strip's right are decoration only: hidden
+ * from screen readers, not focusable, not clickable, and gone at 700 px and below. */
+.app-strip { display: none; }
+body:not(.signed-out) .topbar {
+  position: relative; z-index: 10;
+  width: calc(100% - 48px - var(--win-off)); max-width: 1392px;
+  margin: calc(24px + env(safe-area-inset-top)) auto 0; padding: 0;
+  background: var(--surface); color: var(--ink);
+  border: 1px solid var(--win-border); border-radius: var(--radius-win); box-shadow: var(--shadow-win);
 }
-@media (max-width: 359px) {
-  .brand-mark { height: 34px; }
+body:not(.signed-out) .app-strip {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  height: 38px; padding: 0 12px 0 16px;
+  background: var(--win-tint); color: var(--ink);
+  border-radius: calc(var(--radius-win) - 1px) calc(var(--radius-win) - 1px) 0 0;
+  font: 500 15px/1 var(--sans); white-space: nowrap; overflow: hidden;
 }
+.app-strip-title { overflow: hidden; text-overflow: ellipsis; }
+.win-boxes { display: flex; gap: 10px; flex: none; pointer-events: none; user-select: none; }
+.win-box {
+  display: grid; place-items: center; width: 25px; height: 23px;
+  border: 1px solid var(--accent-strong); border-radius: 2.5px; background: var(--surface);
+  color: var(--accent-strong); font: 600 14px/1 var(--sans);
+}
+body:not(.signed-out) .topbar-inner {
+  max-width: none; min-height: 96px; padding: 0 24px 0 32px; gap: 24px;
+}
+body:not(.signed-out) .brand-mark { height: 61px; }   /* 306 px wide, as in the frame */
 
-#nav { display: flex; gap: 2px; }
-
-main { max-width: 820px; margin: 0 auto; padding: 24px 20px 72px; }
-
-#goal-dialog-title { margin-bottom: 1rem; }
-
-/* On a wide screen the tabs are words in the bar: the current one in full ink with a pink rule under
- * it, the others a step quieter. The rule is a shape, so it takes --accent. Colour changes, geometry
- * never does, so choosing a tab does not shift its neighbours. */
+#nav { display: flex; align-items: center; gap: 8px; }
+body:not(.signed-out) #nav { flex: 1 1 auto; min-width: 0; }
 #nav a {
-  position: relative; display: inline-flex; align-items: center; gap: 6px;
-  padding: 8px 12px; border-radius: var(--radius-sm);
-  color: color-mix(in srgb, var(--bar-ink) 72%, transparent); text-decoration: none;
-  font-size: .9rem; font-weight: 600;
-  transition: background-color .15s ease, color .15s ease;
+  position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 47px; padding: 0 16px; border: 1px solid transparent; border-radius: var(--radius-ctl);
+  color: var(--ink); text-decoration: none; font: 500 16px/1 var(--sans); white-space: nowrap;
+  transition: background-color .15s ease, border-color .15s ease;
 }
-#nav .nav-ico { display: none; }
-#nav .nav-ico svg { width: 22px; height: 22px; }
-#nav a:hover { color: var(--bar-ink); background: rgb(255 255 255 / .08); }
-#nav a[aria-current="page"] { color: var(--bar-ink); }
-#nav a[aria-current="page"]::after {
-  content: ""; position: absolute; left: 12px; right: 12px; bottom: -11px; height: 2px;
-  border-radius: 2px; background: var(--accent);
+/* The tabs sit centred between the wordmark and My profile, which keeps to the right. */
+#nav a[data-nav="home"] { margin-left: auto; }
+#nav a[data-nav="account"] { margin-left: auto; border-color: var(--border); }
+#nav .nav-label { display: inline-block; }
+/* The first letter of each other tab is underlined, as in the frame: decoration only, no shortcut. */
+#nav a:not([aria-current="page"]):not([data-nav="account"]) .nav-label::first-letter {
+  text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1.5px;
 }
-/* Home, as it first was: the star alone, a pink rounded square with a dark star when it is the
- * current page, and its name in the tooltip. */
-#nav a[data-nav="home"] { padding: 10px; }
-#nav a[data-nav="home"] .nav-ico { display: inline-flex; }
-#nav a[data-nav="home"] .nav-ico svg { width: 20px; height: 20px; }
-#nav a[data-nav="home"] .nav-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-#nav a[data-nav="home"][aria-current="page"] { background: var(--accent); color: var(--bar); }
-#nav a[data-nav="home"][aria-current="page"]::after { display: none; }
-/* Account is the glossy person alone, on every screen: no word (a screen reader still reads it, and
- * the tooltip says it), with the review count riding on its shoulder. */
-#nav a[data-nav="account"] { padding: 6px 10px; }
-#nav a[data-nav="account"] .nav-ico { display: inline-flex; }
-#nav a[data-nav="account"] .nav-ico svg { width: 26px; height: 26px; }
-#nav a[data-nav="account"] .nav-label {
-  position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+#nav .nav-spark { display: none; width: 20px; height: 20px; }
+#nav .nav-at { width: 30px; height: auto; flex: none; }
+#nav .nav-short { display: none; }
+@media (hover: hover) {
+  #nav a:hover { background: var(--accent-soft); color: var(--on-tint); }
 }
-#nav a[data-nav="account"] .pill { position: absolute; top: 0; right: 0; }
+#nav a:active { background: var(--accent-soft); color: var(--on-tint); border-color: var(--deep); }
+#nav a[aria-current="page"] { background: var(--accent-soft); color: var(--on-tint); border-color: var(--deep); }
+#nav a[aria-current="page"] .nav-spark { display: block; }
 #nav .pill {
+  position: absolute; top: -8px; right: -8px;
   display: inline-block; min-width: 18px; padding: 0 5px;
-  border-radius: 999px; background: var(--accent); color: var(--bar);
+  border-radius: 999px; background: var(--bar); color: var(--bar-ink);
   font-size: .7rem; font-weight: 700; line-height: 18px; text-align: center;
 }
 
-@media (max-width: 700px) {
-  /* On a phone the tabs are the bottom bar: an icon over a short word, five equal cells, and the
-   * current one lit in pink. Home stays in the middle, where a thumb lands. */
-  #nav {
-    position: fixed; left: 0; right: 0; bottom: 0; z-index: 10;
-    justify-content: space-around; gap: 0;
-    background: var(--bar); border-top: 1px solid rgb(255 255 255 / .1);
-    padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
-  }
-  #nav a {
-    flex: 1; flex-direction: column; justify-content: center; gap: 3px;
-    padding: 6px 2px; font-size: .68rem; font-weight: 600; letter-spacing: .01em;
-  }
-  #nav .nav-ico { display: inline-flex; }
-  #nav a:hover { background: none; }
-  #nav a[data-nav="home"] { padding: 6px 2px; }
-  #nav a[data-nav="home"] .nav-ico svg { width: 22px; height: 22px; }
-  #nav a[data-nav="home"] .nav-label { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
-  #nav a[data-nav="home"][aria-current="page"] { background: none; color: var(--accent); }
-  #nav a[data-nav="account"] .nav-ico svg { width: 30px; height: 30px; }
-  #nav a[data-nav="account"] .pill { top: 4px; left: calc(50% + 8px); right: auto; }
-  #nav a[aria-current="page"] { color: var(--accent); }
-  /* The word under the icon is small text, so it takes the lighter bar pink, which reads at 4.8:1. */
-  #nav a[aria-current="page"] .nav-label { color: var(--bar-accent); }
-  #nav a[aria-current="page"]::after { display: none; }
-  #nav .pill {
-    position: absolute; top: 2px; left: calc(50% + 6px);
-    min-width: 16px; padding: 0 4px; font-size: .62rem; line-height: 16px;
-  }
-  #nav a[data-nav="moves"] { order: 1; }
-  #nav a[data-nav="dictionary"] { order: 2; }
-  #nav a[data-nav="home"] { order: 3; }
-  #nav a[data-nav="community"] { order: 4; }
-  #nav a[data-nav="account"] { order: 5; }
-  main { padding-bottom: 112px; }
+@media (max-width: 1199px) {
+  body:not(.signed-out) .topbar-inner { padding: 0 16px 0 20px; gap: 12px; }
+  body:not(.signed-out) .brand-mark { height: 48px; }
+  #nav a { padding: 0 12px; font-size: 15px; }
 }
 
+/* Phone and tablet (below 960 px): the header window holds the wordmark row and, under it, the five
+ * tabs as one row. The whole window is sticky with a negative top, so when the page scrolls the strip
+ * and the wordmark slide away and only the tab row stays pinned. There is no bottom tab bar any more:
+ * the bottom of the screen belongs to the tool bar (Warm-up, Conditioning, Journal). */
+@media (max-width: 959px) {
+  body:not(.signed-out) .topbar {
+    position: sticky; top: -81px;
+    width: calc(100% - 24px - var(--win-off)); margin: calc(12px + env(safe-area-inset-top)) 0 0 12px;
+  }
+  body:not(.signed-out) .app-strip { height: 28px; font-size: 13px; padding: 0 12px; }
+  body:not(.signed-out) .topbar-inner {
+    display: block; min-height: 0; padding: 0;
+  }
+  body:not(.signed-out) .brand { display: flex; height: 52px; padding: 0 12px; }
+  body:not(.signed-out) .brand-mark { height: 36px; }
+  body:not(.signed-out) #nav {
+    display: flex; gap: 2px; padding: 4px; min-height: 52px;
+    border-top: 1px solid var(--line); background: var(--surface);
+    border-radius: 0 0 calc(var(--radius-win) - 1px) calc(var(--radius-win) - 1px);
+  }
+  #nav a, #nav a[data-nav="home"], #nav a[data-nav="account"] {
+    flex: 1 1 auto; min-width: 0; min-height: 44px; margin: 0; padding: 0 4px; gap: 4px;
+    font-size: 13px; border-color: transparent;
+  }
+  #nav a[aria-current="page"] { border-color: var(--deep); }
+  #nav .nav-wide { display: none; }
+  #nav .nav-short { display: inline-block; }
+  #nav .nav-at { width: 18px; }
+  #nav .pill { top: 0; right: 0; }
+}
+@media (max-width: 699px) {
+  #nav a[aria-current="page"] .nav-spark { display: none; }
+  .win-boxes { display: none; }
+}
+@media (max-width: 359px) {
+  #nav a, #nav a[data-nav="home"], #nav a[data-nav="account"] { font-size: 12px; padding: 0 2px; }
+  #nav .nav-at { display: none; }
+}
+
+main { max-width: 820px; margin: 0 auto; padding: 24px 20px 72px; }
+
+#goal-dialog-title { margin-bottom: 0; }
 /* ---------- type & page structure ---------- */
 
 /* Page titles: IBM Plex Sans SemiBold (owner decision after run 1; the serif is gone). */
@@ -413,7 +436,7 @@ p { max-width: 68ch; }
 .fineprint { font-size: .85rem; margin-top: 20px; }
 .count {
   display: inline-block; min-width: 26px; padding: 2px 9px; border-radius: 999px;
-  background: var(--accent-soft); color: var(--accent-strong);
+  background: var(--accent-soft); color: var(--on-tint);
   font: 700 .78rem/1.6 var(--sans); text-align: center;
   font-variant-numeric: tabular-nums;
 }
@@ -453,7 +476,6 @@ p { max-width: 68ch; }
 .btn svg { width: 17px; height: 17px; flex: none; }
 .btn:hover { border-color: var(--ink); }
 .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
-.btn.primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
 .btn.danger { color: var(--danger); border-color: var(--danger); }
 .btn.danger:hover { background: var(--danger); border-color: var(--danger); color: var(--danger-ink); }
 .btn.small { min-height: 36px; padding: 0 14px; font-size: .85rem; }
@@ -478,7 +500,7 @@ p { max-width: 68ch; }
 }
 
 .icon-btn-hover:hover { border-color: var(--accent); color: var(--accent-strong); }
-.icon-btn[aria-expanded="true"] { border-color: var(--accent-strong); color: var(--accent-strong); background: var(--accent-soft); }
+.icon-btn[aria-expanded="true"] { border-color: var(--deep); color: var(--on-tint); background: var(--accent-soft); }
 .head-actions { display: flex; align-items: center; gap: 10px; }
 
 .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
@@ -627,37 +649,58 @@ a.card:hover { border-color: var(--accent); }
  * read at all: it keeps its shape and its border, and says what it has to say in a muted colour. */
 .goal-source-block .btn[disabled] {
   opacity: 1; cursor: default;
-  border-color: var(--line); background: var(--surface-2); color: var(--muted);
+  border-color: var(--line); background: var(--surface-2); color: var(--ink);
 }
 .goal-source-block .btn[disabled]:hover { border-color: var(--line); }
 
-/* The status of a move: a dropdown that is also the place the status is read, painted in the colour of
-   the answer it holds. The three pairs below are the goal / progress / achieved tokens the palette
-   check measures, so a status reads the same way here as it did as a badge. */
+/* ---------- the status picker: one control everywhere (run 3) ----------
+   A native <select> styled as a pill, so phones keep their own accessible picker. Every status has the
+   SAME lilac fill (the owner's frame draws them all alike, and on 2026-11-10 the owner decided chosen
+   statuses are not coloured differently). What tells them apart is the word and a progress marker
+   before it: an empty ring (Not started), a half dot (In progress), a full dot (Achieved) and a dot
+   inside a ring (Needs review). One caret, positioned once - never a repeating background. */
 .status-pick {
-  position: relative; display: inline-flex; border-radius: 999px; overflow: hidden;
-  background: var(--surface-2); color: var(--ink);
+  position: relative; display: inline-flex; align-items: center; flex: none;
+  min-width: 166px; border-radius: var(--radius-pill);
+  background: var(--accent-soft); color: var(--on-tint);
 }
-.status-goal     { background: var(--goal-bg);     color: var(--goal-fg); }
-.status-progress { background: var(--progress-bg); color: var(--progress-fg); }
-/* Achieved is set like In progress: a chosen status is pink, whichever one it is. */
-.status-achieved { background: var(--progress-bg); color: var(--progress-fg); }
-.status-review   { background: var(--surface);     color: var(--accent-strong); box-shadow: inset 0 0 0 1.5px var(--accent); }
-/* The native arrow is swapped for a small chevron drawn in the pill's own colour, so the control
-   reads as one shape with its text rather than as a grey box with a system arrow. */
 .status-pick select {
-  appearance: none; -webkit-appearance: none; box-sizing: border-box;
-  min-height: 32px; margin: 0; padding: 0 30px 0 14px; border: 0; border-radius: 999px; -webkit-border-radius: 999px;
+  appearance: none; -webkit-appearance: none; box-sizing: border-box; width: 100%;
+  min-height: 36px; margin: 0; padding: 0 36px 0 34px; border: 0; border-radius: var(--radius-pill);
   background: transparent; background-image: none; color: inherit; cursor: pointer;
-  font: 600 .86rem/1 var(--sans); letter-spacing: .005em;
+  font: 600 14px/1 var(--sans);
 }
-.status-pick select:focus-visible { outline: 2px solid currentColor; outline-offset: -3px; border-radius: 999px; }
+.status-pick select:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.status-pick select[aria-busy="true"] { cursor: progress; }
+/* Beats the dark-mode chevron on every other select (the run 2 tiled-chevron bug). */
+html .status-pick select, html[data-theme] .status-pick select { background: transparent none !important; }
+/* The caret: one small down-pointing triangle, 14 px in from the right. */
 .status-pick::after {
-  content: ""; position: absolute; right: 13px; top: 50%; width: 6px; height: 6px;
-  border-right: 2px solid currentColor; border-bottom: 2px solid currentColor;
-  transform: translateY(-70%) rotate(45deg); pointer-events: none;
+  content: ""; position: absolute; right: 14px; top: 50%; width: 0; height: 0;
+  border-left: 5px solid transparent; border-right: 5px solid transparent; border-top: 6px solid currentColor;
+  transform: translateY(-40%); pointer-events: none;
 }
+/* The marker, 10 px, drawn in the text colour so it never relies on colour. */
+.status-pick::before {
+  content: ""; position: absolute; left: 14px; top: 50%; width: 10px; height: 10px; box-sizing: border-box;
+  border-radius: 50%; transform: translateY(-50%); pointer-events: none;
+  border: 1.5px solid currentColor;
+}
+.status-pick.status-progress::before { background: linear-gradient(90deg, currentColor 50%, transparent 50%); }
+.status-pick.status-achieved::before { background: currentColor; }
+.status-pick.status-review::before { background: radial-gradient(circle, currentColor 0 2px, transparent 2.5px); }
 .status-pick option { color: var(--ink); background: var(--surface); font-weight: 600; }
+@media (hover: hover) {
+  .status-pick:hover { box-shadow: var(--shadow-lift); transform: translate(-1px, -1px); }
+}
+.status-pick:active { box-shadow: none; transform: translate(1px, 1px); }
+@media (max-width: 700px) {
+  .status-pick { min-width: 136px; }
+  .status-pick select { min-height: 44px; }
+}
+/* Read-only (somebody else's move): the same pill without the caret. */
+.status-pick.is-static { padding: 0 16px 0 34px; min-height: 36px; font: 600 14px/1 var(--sans); }
+.status-pick.is-static::after { display: none; }
 .meta, .meta-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 8px; }
 
 .badge {
@@ -671,15 +714,12 @@ a.card:hover { border-color: var(--accent); }
 /* Smaller again, for the dictionary's own list: there the level is a mark beside the trick rather than the
    last thing on the line, and it has to stay quieter than the name it marks. */
 .badge.xs { padding: 1px 7px; font-size: .62rem; }
-.badge.is-unrated { background: var(--surface-2); color: var(--muted); }
+.badge.is-unrated { background: var(--surface-2); color: var(--ink); }
 /* A suggestion waiting for review, in a dictionary row: a pink asterisk instead of a word. The reason
    is in its tooltip, so the row itself stays quiet. */
 .pending-mark { flex: none; color: var(--accent-strong); font: 800 1.15rem/1 var(--sans); margin-left: 6px; cursor: default; }
 
-.badge-goal     { background: var(--goal-bg);     color: var(--goal-fg); }
-.badge-progress { background: var(--progress-bg); color: var(--progress-fg); }
-.badge-achieved { background: var(--progress-bg); color: var(--progress-fg); }
-.badge-review   { background: var(--surface);     color: var(--accent-strong); box-shadow: inset 0 0 0 1.5px var(--accent); }
+.badge-goal, .badge-progress, .badge-achieved, .badge-review { background: var(--accent-soft); color: var(--on-tint); }
 
 .tag {
   display: inline-block; padding: 2px 9px; border-radius: 6px; border: 1px solid var(--line);
@@ -690,7 +730,7 @@ a.card:hover { border-color: var(--accent); }
 .diff-badge, .diff-unrated {
   display: inline-flex; align-items: center; white-space: nowrap;
   padding: 1px 7px; border: 1px solid var(--line); border-radius: 999px;
-  background: var(--surface-2); color: var(--muted); font-size: .62rem; font-weight: 600;
+  background: var(--surface-2); color: var(--ink); font-size: .62rem; font-weight: 600;
 }
 .diff-badge {
   border-color: color-mix(in srgb, var(--accent) 28%, var(--line));
@@ -795,10 +835,6 @@ a.card:hover { border-color: var(--accent); }
 .filter-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 18px; }
 .filter-bar .set-label { flex: none; }
 .filter-bar select, .filter-bar input { flex: 1 1 200px; width: auto; min-width: 0; }
-/* Keep the magnifier beside the search box rather than inside its border. */
-.search-field { flex: 0 1 240px; min-width: 0; display: flex; align-items: center; gap: 8px; }
-.search-field input { flex: 1 1 auto; width: 100%; min-width: 0; }
-.search-field svg { flex: none; color: var(--muted); pointer-events: none; }
 
 /* A heading with its own control on the same line: what the panel holds, and how to narrow it. The
    heading drops its usual top margin because this row carries the gap instead. */
@@ -904,7 +940,7 @@ select:hover { border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
     padding: 9px 12px; border-radius: 8px; color: var(--ink); cursor: pointer;
   }
   select:not(.status-pick select) option:hover { background: var(--surface-2); }
-  select:not(.status-pick select) option:checked { background: var(--accent-soft); color: var(--accent-strong); font-weight: 600; }
+  select:not(.status-pick select) option:checked { background: var(--accent-soft); color: var(--on-tint); font-weight: 600; }
   select:not(.status-pick select) option::checkmark { display: none; }
 }
 input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
@@ -1005,7 +1041,7 @@ input.hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 
 .icon-btn.plain:hover { border-color: transparent; background: none; color: var(--accent-strong); }
 /* The open state still says so, in pink rather than in a white box. */
 .icon-btn.plain[aria-expanded="true"] {
-  border-color: transparent; background: var(--accent-soft); color: var(--accent-strong);
+  border-color: transparent; background: var(--accent-soft); color: var(--on-tint);
 }
 /* A corner pencil keeps the 40px target the other icon buttons have. */
 .icon-btn.plain.profile-edit, .icon-btn.plain.request-edit { width: 40px; height: 40px; }
@@ -1076,7 +1112,9 @@ input.hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 
 body.on-auth main { max-width: none; padding: 0; }
 .auth-canvas {
   position: relative; overflow: hidden; overflow: clip;
-  padding: calc(40px + env(safe-area-inset-top)) 20px 72px;   /* 72 px of paper under the floor line */
+  /* 14 px of paper under the floor line (owner: 80% less than the 72 px it was), plus the home
+   * indicator's inset on phones that have one, so the dancer sits close to the bottom of the screen. */
+  padding: calc(40px + env(safe-area-inset-top)) 20px calc(14px + env(safe-area-inset-bottom));
 }
 /* The export (709 wide) and its short trail (150: the strands curl back and fade) side by side, 859
  * in all; the export keeps the size and place it had alone (260 px, 96 px off the right edge). */
@@ -1144,6 +1182,14 @@ html[data-theme="dark"] .brand-lg .on-dark { display: block; }
 .auth-dancer-crop { aspect-ratio: 2000 / 779; overflow: hidden; line-height: 0; }
 .auth-dancer-crop img { display: block; width: 100%; height: auto; }
 .auth-floor { width: 100%; max-width: 420px; margin: 24px auto 0; border-bottom: 1px solid var(--ink); }
+/* Phone: the page is at least a screen tall and only the dancer drops to its foot, 14 px above the
+ * bottom edge; the form stays where it is. On a short screen she keeps 24 px under the links. */
+@media (max-width: 959px) {
+  .auth-canvas { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; }
+  .auth-canvas .auth { display: flex; flex-direction: column; flex: 1 0 auto; width: 100%; }
+  .auth-canvas .auth-floor { margin-top: auto; }
+  .auth-canvas .auth-switch { margin-bottom: 24px; }
+}
 /* The export is ink on transparent: on the dark page it is turned to light ink, like the text. */
 html[data-theme="dark"] .auth-dancer-crop img { filter: invert(1); }
 @media (prefers-color-scheme: dark) {
@@ -1191,10 +1237,10 @@ html[data-theme="dark"] .auth-dancer-crop img { filter: invert(1); }
  * little: the shoe then sits in white instead of touching the rim. The inset is the element's own
  * padding, which object-fit respects, so the photo scales down rather than being cropped. In px, not
  * %, because a percentage padding resolves against the parent's width instead of the circle's. */
-img.avatar { background: #fff; padding: calc(5px * var(--avatar-scale)); }
+img.avatar { background: #fdfcfb; padding: calc(5px * var(--avatar-scale)); }
 /* The pleaser artwork is dark line work, so its disc stays light in both themes - a dark disc in
  * dark mode would leave nothing to see. A deliberate exception to the palette, not an oversight. */
-img.avatar-art { background: #f2f2f5; }
+img.avatar-art { background: #fdfcfb; }
 /* No picture: the initial sits on the same light disc and pink rim as the heel photos, with the
    letter in the brand pink. The rim comes from .avatar, so the only thing this rule changes is the
    fill and the letter colour - every circle in the app wears the one rim, whether it holds a photo,
@@ -1256,7 +1302,7 @@ img.avatar-lg { padding: calc(10px * var(--avatar-scale)); }
 .profile-head .who > div > p + p { margin-top: 6px; }
 .profile-head .studio-more-count {
   min-width: 0; min-height: 20px; padding: 0 7px; border: 0; background: var(--surface-2);
-  color: var(--muted); font: 700 .7rem/1 var(--sans);
+  color: var(--ink); font: 700 .7rem/1 var(--sans);
 }
 .profile-head .studio-more:hover .studio-more-count { color: var(--ink); }
 /* The camera sits on the avatar's lower right edge, a small round button with its own edge. */
@@ -1321,7 +1367,7 @@ img.avatar-lg { padding: calc(10px * var(--avatar-scale)); }
 .follow-bar > summary::-webkit-details-marker { display: none; }
 .follow-bar > summary::marker { content: ''; }
 .follow-bar > summary:hover { border-color: var(--accent); }
-.follow-bar[open] > summary { border-color: var(--accent-strong); background: var(--accent-soft); color: var(--accent-strong); }
+.follow-bar[open] > summary { border-color: var(--deep); background: var(--accent-soft); color: var(--on-tint); }
 /* The count would otherwise disappear into the open bar's own tint. */
 .follow-bar[open] .count { background: var(--surface); }
 /* Out of the flow on purpose: the list drops over what is below the header instead of shoving the
@@ -1337,48 +1383,6 @@ img.avatar-lg { padding: calc(10px * var(--avatar-scale)); }
 .follow-panel > :first-child { margin-top: 0; }
 .follow-panel .subnote { margin: 0 0 10px; }
 
-/* ---------- journal ----------
- * A native <dialog> docked to the right edge, so Escape and the focus trap come from the browser, and
- * a floating notepad button that opens it. Where the button sits in pixels is decided in js/app.js
- * (between the header and the phone's tab bar, snapped to a side edge); how it looks is here.
- *
- * touch-action: none is what makes a drag the button's rather than the page's scroll. The price is
- * that a swipe starting on the button scrolls nothing, which is why it is a 52px disc at an edge. */
-.journal-fab {
-  position: fixed; z-index: 12;
-  display: inline-flex; align-items: center; justify-content: center;
-  width: 52px; height: 52px; padding: 0;
-  border: 1px solid rgb(255 255 255 / .16); border-radius: 50%;
-  background: var(--bar); color: var(--bar-ink);
-  cursor: grab; touch-action: none;
-  box-shadow: 0 6px 18px rgb(0 0 0 / 30%);
-  transition: transform .15s ease, box-shadow .15s ease;
-}
-.journal-fab[hidden] { display: none; }
-.journal-fab:hover { transform: translateY(-1px); box-shadow: 0 10px 22px rgb(0 0 0 / 34%); }
-.journal-fab.dragging { cursor: grabbing; transform: scale(1.05); transition: none; }
-@media (prefers-reduced-motion: reduce) { .journal-fab { transition: none; } }
-/* Never over another control: gone on a form (it would sit on Save) and while any dialog or sheet is
- * open, and every page ends with room for it, so the last controls scroll clear above it. */
-body.on-form .journal-fab,
-body:has(dialog[open]) .journal-fab { display: none; }
-body.has-journal:not(.on-form) main { padding-bottom: 104px; }
-@media (max-width: 700px) {
-  body.has-journal:not(.on-form) main { padding-bottom: calc(160px + env(safe-area-inset-bottom)); }
-}
-/* A visible name on a pointer screen: "Journal" beside the disc on hover or keyboard focus, on the
- * side away from the edge it is snapped to. */
-@media (hover: hover) and (min-width: 701px) {
-  .journal-fab::after {
-    content: attr(data-tip); position: absolute; top: 50%; right: calc(100% + 8px); transform: translateY(-50%);
-    padding: 6px 10px; border-radius: var(--radius-sm); background: var(--bar); color: var(--bar-ink);
-    font: 600 .85rem/1 var(--sans); white-space: nowrap; pointer-events: none; opacity: 0;
-    transition: opacity .12s ease;
-  }
-  .journal-fab.on-left::after { right: auto; left: calc(100% + 8px); }
-  .journal-fab:hover::after, .journal-fab:focus-visible::after { opacity: 1; }
-  .journal-fab.dragging::after { opacity: 0; }
-}
 /* ---------- a dialogue ----------
    The browser owns the backdrop, the Escape key and the focus trap; this is only the box. Used by
    the add-a-trick form, which asks three questions that belong together. */
@@ -1467,7 +1471,7 @@ body.has-journal:not(.on-form) main { padding-bottom: 104px; }
 /* The chosen source: the pink text and edge the palette check measures against --accent-soft, so the
  * selected row reads as selected in both themes without a tick beside it. */
 .goal-source-btn[aria-pressed="true"] {
-  border-color: var(--accent-strong); background: var(--accent-soft); color: var(--accent-strong);
+  border-color: var(--deep); background: var(--accent-soft); color: var(--on-tint);
 }
 /* On a narrow phone the dialogue leaves each tab less than a word wide at the normal size, and a tab
  * label must never break down the middle of a word. A slightly smaller label and tighter side
@@ -1523,7 +1527,7 @@ body.has-journal:not(.on-form) main { padding-bottom: 104px; }
 /* Upload a photo is one more circle in the row, the same size as the avatars, with a camera in it. */
 .avatar-upload-disc {
   display: inline-flex; align-items: center; justify-content: center;
-  border: 1.5px dashed var(--line); background: var(--surface-2); color: var(--muted);
+  border: 1.5px dashed var(--line); background: var(--surface-2); color: var(--ink);
   transition: border-color .15s ease, color .15s ease;
 }
 .avatar-upload-disc svg { width: 26px; height: 26px; }
@@ -1561,11 +1565,11 @@ body.has-journal:not(.on-form) main { padding-bottom: 104px; }
   border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface);
 }
 .media-item img, .media-item video {
-  display: block; width: 100%; aspect-ratio: 1 / 1; object-fit: cover; background: #000;
+  display: block; width: 100%; aspect-ratio: 1 / 1; object-fit: cover; background: #0f0e1a;
 }
 .media-remove {
   position: absolute; top: 6px; right: 6px; width: 28px; height: 28px; padding: 0;
-  border: 0; border-radius: 50%; background: rgb(28 27 32 / .55); color: #fff;
+  border: 0; border-radius: 50%; background: rgb(15 14 26 / .55); color: #fdfcfb;
   font: 700 1.05rem/1 var(--sans); cursor: pointer;
 }
 .media-remove:hover { background: var(--danger); color: var(--danger-ink); }
@@ -1573,7 +1577,7 @@ body.has-journal:not(.on-form) main { padding-bottom: 104px; }
 .stage-delete {
   position: absolute; top: 10px; right: 10px; display: inline-flex; align-items: center; gap: 6px;
   min-height: 32px; padding: 0 12px; border: 0; border-radius: 999px;
-  background: rgb(28 27 32 / .62); color: #fff; font: 600 .82rem/1 var(--sans); cursor: pointer;
+  background: rgb(15 14 26 / .62); color: #fdfcfb; font: 600 .82rem/1 var(--sans); cursor: pointer;
   transition: background-color .15s ease;
 }
 .stage-delete svg { width: 15px; height: 15px; }
@@ -1696,7 +1700,7 @@ body.has-journal:not(.on-form) main { padding-bottom: 104px; }
 }
 .studio-picker-added {
   flex: none; padding: 3px 8px; border-radius: 999px;
-  background: var(--accent-soft); color: var(--accent-strong); font: 700 .72rem/1 var(--sans);
+  background: var(--accent-soft); color: var(--on-tint); font: 700 .72rem/1 var(--sans);
 }
 /* A studio already in the list answers "can I add this?" by saying so, and is not a control. */
 .studio-picker-row.is-added { color: var(--muted); cursor: default; }
@@ -1723,7 +1727,7 @@ body.has-journal:not(.on-form) main { padding-bottom: 104px; }
   display: inline-flex; align-items: center; justify-content: center;
   min-width: calc(20px * var(--avatar-scale)); height: calc(20px * var(--avatar-scale));
   padding: 0 5px; border-radius: 999px;
-  background: var(--accent-soft); color: var(--accent-strong);
+  background: var(--accent-soft); color: var(--on-tint);
   font-size: .72rem; font-weight: 700; line-height: 1;
 }
 /* The avatars and their caption on one line, on a trick page. */
@@ -1774,7 +1778,7 @@ body.has-journal:not(.on-form) main { padding-bottom: 104px; }
    pink so the whole block reads as the target rather than the two words in the corner. */
 .fact-do { color: inherit; text-decoration: none; cursor: pointer; }
 .fact-do .fact-say { display: none; color: var(--accent-strong); }
-.fact-do:hover, .fact-do:focus-visible { background: var(--accent-soft); }
+.fact-do:hover, .fact-do:focus-visible { background: var(--accent-soft); color: var(--on-tint); }
 .fact-do:hover .fact-quiet, .fact-do:focus-visible .fact-quiet { display: none; }
 .fact-do:hover .fact-say, .fact-do:focus-visible .fact-say { display: inline; }
 .fact-do:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
@@ -1808,12 +1812,11 @@ body.has-journal:not(.on-form) main { padding-bottom: 104px; }
    above, so a level reads the same in light and dark and in the same direction a dancer expects.
    The top of the ramp is a colour now rather than a black slab, which is what keeps the hardest
    thing on a dictionary row from being a chip about a trick nobody found hard. */
-.level-badge { background: var(--accent-soft); color: var(--accent-strong); }
-.badge.level-beginner     { background: var(--lvl1-bg); color: var(--lvl1-fg); }
-.badge.level-beginner-plus { background: var(--lvl1-bg); color: var(--lvl1-fg); box-shadow: inset 0 0 0 1px var(--lvl2-fill); }
-.badge.level-intermediate { background: var(--lvl2-bg); color: var(--lvl2-fg); }
-.badge.level-intermediate-plus { background: var(--lvl2-bg); color: var(--lvl2-fg); box-shadow: inset 0 0 0 1px var(--lvl2-fg); }
-.badge.level-advanced     { background: var(--lvl3-bg); color: var(--lvl3-fg); }
+.level-badge { background: var(--accent-soft); color: var(--on-tint); }
+.badge[class*="level-"] {
+  background: var(--surface); color: var(--ink); border: 1px solid var(--win-border); border-radius: var(--radius-inner);
+  font: 600 11px/1.4 var(--sans); letter-spacing: .04em; text-transform: uppercase;
+}
 
 /* Voting: the pills are the same .seg radio group the move form uses, so they need nothing here
    beyond a little breathing room. */
@@ -1876,19 +1879,15 @@ body.has-journal:not(.on-form) main { padding-bottom: 104px; }
 .level-pick .level-row:hover { background: var(--surface-2); }
 .level-pick .level-row input { position: absolute; opacity: 0; pointer-events: none; }
 .level-pick .level-row:focus-within { outline: 2px solid var(--focus); outline-offset: 0; }
-.level-pick .level-row.is-mine { background: var(--accent-soft); }
-.level-pick .level-row.is-mine .level-name { color: var(--accent-strong); }
+.level-pick .level-row.is-mine { background: var(--accent-soft); color: var(--on-tint); }
+.level-pick .level-row.is-mine .level-name, .level-pick .level-row.is-mine * { color: var(--on-tint); }
 .level-pick .level-name { font-weight: 600; }
 .level-name { font-weight: 700; }
 .level-track {
   display: block; height: 4px; border-radius: 999px; background: var(--surface-2); overflow: hidden;
 }
 .level-fill { display: block; height: 100%; border-radius: 999px; background: var(--muted); }
-.level-fill.level-beginner     { background: var(--lvl1-fill); }
-.level-fill.level-beginner-plus { background: color-mix(in srgb, var(--lvl1-fill) 50%, var(--lvl2-fill)); }
-.level-fill.level-intermediate { background: var(--lvl2-fill); }
-.level-fill.level-intermediate-plus { background: color-mix(in srgb, var(--lvl2-fill) 50%, var(--lvl3-fill)); }
-.level-fill.level-advanced     { background: var(--lvl3-fill); }
+.level-fill[class*="level-"] { background: var(--accent); }
 .level-pct { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
 .level-count { white-space: nowrap; text-align: right; color: var(--muted); }
 /* No mark on the leading row. A tick after the level most members chose read as a tick against the
@@ -1936,7 +1935,9 @@ body.has-journal:not(.on-form) main { padding-bottom: 104px; }
 .btn-text.danger { color: var(--danger); }
 .btn-text svg { width: 16px; height: 16px; }
 
-/* ---------- search ---------- */
+/* ---------- search ----------
+   Every search bar in the app is this one (owner, 2026-12-01: match the My moves search): the
+   magnifier inside an ice pill with a 1 px border, 48 px tall. */
 
 .search-box {
   position: relative; display: flex; align-items: center; margin-bottom: 12px;
@@ -1949,10 +1950,15 @@ body.has-journal:not(.on-form) main { padding-bottom: 104px; }
   -webkit-appearance: none; appearance: none;
 }
 .search-box input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; display: none; }
+.search-box > input[type="search"] { flex: 1 1 auto; width: 100%; min-width: 0; min-height: 48px; margin: 0; }
+.search-box > svg { width: 18px; height: 18px; }
+/* Where a bar sits in a row or a sheet that spaces its own children, it brings no margin of its own. */
+.filter-bar > .search-box { flex: 1 1 100%; margin: 0; }
+.filters > .search-box, .pick-sheet > .search-box, .studio-picker > .search-box { margin: 0; }
 .search-clear {
   position: absolute; right: 6px; display: inline-flex; align-items: center; justify-content: center;
   width: 32px; height: 32px; padding: 0; border: 0; border-radius: 999px;
-  background: var(--surface-2); color: var(--muted); cursor: pointer;
+  background: var(--surface-2); color: var(--ink); cursor: pointer;
 }
 /* 32 px to see, 44 px to hit. */
 .search-clear::before { content: ""; position: absolute; inset: -6px; }
@@ -2203,7 +2209,7 @@ body.has-journal:not(.on-form) main { padding-bottom: 104px; }
   border-radius: 999px; background: var(--surface-2); color: var(--ink);
   font-size: .88rem; font-weight: 500; text-decoration: none;
 }
-a.chip:hover { outline: 0; background: var(--accent-soft); color: var(--accent-strong); }
+a.chip:hover { outline: 0; background: var(--accent-soft); color: var(--on-tint); }
 .notes {
   margin: 0; padding: 16px 18px; max-width: none;
   border: 1px solid var(--line); border-left: 1px solid var(--line); border-radius: var(--radius);
@@ -2275,7 +2281,6 @@ fieldset.field > legend.label + * { clear: both; }
   width: 44px; height: 44px; padding: 0; border: 0; border-radius: var(--radius-pill);
   background: var(--accent); color: var(--accent-ink); cursor: pointer;
 }
-.tag-add:hover { background: var(--accent-hover); }
 .tag-add[hidden] { display: none; }
 .tag-add svg { width: 18px; height: 18px; }
 .tag-input input.tag-text:focus { outline: 0; }
@@ -2303,7 +2308,7 @@ fieldset.field > legend.label + * { clear: both; }
 .check-chip svg { display: none; width: 15px; height: 15px; }
 .check-chip:hover > span { border-color: var(--muted); }
 .check-chip input:checked + span {
-  border-color: var(--accent-strong); background: var(--accent-soft); color: var(--accent-strong);
+  border-color: var(--deep); background: var(--accent-soft); color: var(--on-tint);
 }
 .check-chip input:checked + span svg { display: inline; }
 .check-chip input:focus-visible + span { outline: 2px solid var(--focus); outline-offset: 2px; }
@@ -2458,12 +2463,12 @@ html:has(body.on-form) { scroll-padding-bottom: 150px; }
 
 /* Badges never drop under a readable size. */
 .badge.sm, .badge.xs, .diff-badge, .diff-unrated { font-size: .72rem; padding: 2px 8px; font-weight: 600; }
-.diff-badge { border: 0; background: var(--surface-2); color: var(--muted); }
+.diff-badge { border: 0; background: var(--surface-2); color: var(--ink); }
 
 /* The add mark and the in-your-moves mark on a dictionary row: round, and the tick is soft pink
  * rather than a hot pink square, so a list of tricks you already have is calm. */
 .icon-btn, .icon-btn-hover, .icon-btn-in-moves { border-radius: 999px; transition: border-color .15s ease, color .15s ease, background-color .15s ease; }
-.icon-btn-in-moves { border-color: transparent; background: var(--accent-soft); color: var(--accent-strong); }
+.icon-btn-in-moves { border-color: transparent; background: var(--accent-soft); color: var(--on-tint); }
 
 /* A secondary filter: the chosen pill is ink, not the accent, so pink stays for actions and data. */
 .seg-btn[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--surface); }
@@ -2476,7 +2481,7 @@ html:has(body.on-form) { scroll-padding-bottom: 150px; }
 .head-actions .btn.small svg { width: 16px; height: 16px; }
 .role-chip {
   flex: none; padding: 2px 9px; border-radius: 999px;
-  background: var(--surface-2); color: var(--muted); font-size: .75rem; font-weight: 650;
+  background: var(--surface-2); color: var(--ink); font-size: .75rem; font-weight: 650;
 }
 
 /* ---------- a trick's page ---------- */
@@ -2529,14 +2534,14 @@ input.switch {
 }
 input.switch::after {
   content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%;
-  background: #fff; box-shadow: 0 1px 3px rgb(17 16 22 / 30%); transition: transform .18s ease;
+  background: #fdfcfb; box-shadow: 0 1px 3px rgb(17 16 22 / 30%); transition: transform .18s ease;
 }
 input.switch:checked { background: var(--accent); box-shadow: none; }
 input.switch:checked::after { transform: translateX(18px); }
 input.switch:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
 /* The dictionary's search and filters wear the same rounded shape as the search on My moves. */
-.filters input[type="search"], .filters select { border-radius: 999px; padding-left: 18px; }
+.filters select { border-radius: 999px; padding-left: 18px; }
 
 
 /* ---------- a move's page: name, frame, attributes ---------- */
@@ -2570,7 +2575,7 @@ input.switch:focus-visible { outline: 2px solid var(--focus); outline-offset: 2p
 .media-stage.is-empty {
   aspect-ratio: auto; min-height: 96px;
   flex-direction: column; gap: 6px; padding: 14px 40px;
-  border: 1px dashed var(--line); background: var(--surface-2); color: var(--muted);
+  border: 1px dashed var(--line); background: var(--surface-2); color: var(--ink);
   font: 600 .95rem/1.3 var(--sans); text-align: center;
 }
 .media-stage.is-empty svg { width: 22px; height: 22px; }
@@ -2631,7 +2636,7 @@ button.media-stage.is-empty:hover { border-color: var(--accent); color: var(--ac
   overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
 }
 
-.file-warning { display: none; padding: 12px 16px; background: var(--accent-soft); color: var(--accent-strong); font-size: .9rem; }
+.file-warning { display: none; padding: 12px 16px; background: var(--accent-soft); color: var(--on-tint); font-size: .9rem; }
 .no-server .file-warning { display: block; }
 
 @media (prefers-reduced-motion: reduce) {
@@ -2698,9 +2703,6 @@ button.media-stage.is-empty:hover { border-color: var(--accent); color: var(--ac
 .goal-sheet[open] { display: flex; flex-direction: column; height: min(640px, calc(100dvh - 48px)); }
 .pick-sheet { display: flex; flex-direction: column; min-height: 0; flex: 1; padding: 18px 20px 0; gap: 12px; }
 .pick-sheet .sheet-head h2 { margin: 0; font-size: 1.1rem; }
-.pick-search { position: relative; display: block; }
-.pick-search svg { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; color: var(--muted); pointer-events: none; }
-.pick-search input { min-height: 40px; padding-left: 40px; border-radius: 999px; }
 .pick-list {
   flex: 1; min-height: 0; overflow: auto; margin: 0 -20px; padding: 0 20px; list-style: none;
   border-top: 1px solid var(--line);
@@ -2727,7 +2729,7 @@ button.media-stage.is-empty:hover { border-color: var(--accent); color: var(--ac
 }
 .pick-foot .btn-text svg { width: 15px; height: 15px; }
 /* The two halves of the results. Each starts with a small heading and its count; the second one's
- * heading sits on a heavier rule - the separator between the dictionary and the dancer's own moves. */
+ * heading sits on a heavier rule - the separator between the dancer's own moves and the dictionary. */
 .pick-rows { margin: 0; padding: 0; list-style: none; }
 .pick-group-head {
   position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 8px;
@@ -2735,8 +2737,622 @@ button.media-stage.is-empty:hover { border-color: var(--accent); color: var(--ac
   color: var(--muted); font: 600 .75rem/1.2 var(--sans); letter-spacing: .06em; text-transform: uppercase;
 }
 .pick-group-head .count { font-size: .75rem; letter-spacing: 0; }
-.pick-group-moves { margin-top: 14px; }
-.pick-group-moves .pick-group-head { border-top: 2px solid var(--ink); }
+.pick-group + .pick-group { margin-top: 14px; }
+.pick-group + .pick-group .pick-group-head { border-top: 2px solid var(--ink); }
 .pick-group .pick-empty { padding: 16px 0; }
 .pick-foot .pick-new { flex: 1; justify-content: center; min-height: 44px; max-width: 100%; }
 .pick-new span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* =====================================================================================================
+   RUN 3: THE COMPONENT STANDARD (design plan section 3), from the owner's Home frame.
+   Written last so it wins over the older rules above at equal specificity. One window, one primary
+   button, one secondary, one icon button, one status picker, one difficulty meter, one chip, one hint.
+   ===================================================================================================== */
+
+/* ---------- type: Jersey 25 for page and window titles only ---------- */
+h1 {
+  font: 400 34px/1.1 var(--font-head); letter-spacing: .12em; margin: 0; overflow-wrap: anywhere;
+}
+@media (max-width: 700px) { h1 { font-size: 26px; letter-spacing: .06em; } }
+.sheet h2, .drawer h2, .win-strip h2 { font: 400 22px/1.1 var(--font-head); letter-spacing: .06em; margin: 0; }
+@media (max-width: 700px) { .sheet h2, .drawer h2, .win-strip h2 { font-size: 20px; } }
+.collection-head .collection-name-edit input { font: 400 34px/1.1 var(--font-head); letter-spacing: .08em; }
+
+/* ---------- 3.1 windows ---------- */
+.win {
+  position: relative; min-width: 0;
+  background: var(--surface); color: var(--ink);
+  border: 1px solid var(--win-border); border-radius: var(--radius-win); box-shadow: var(--shadow-win);
+}
+.win-strip {
+  position: relative; display: flex; align-items: center; gap: 10px;
+  min-height: 38px; padding: 0 16px; background: var(--win-tint); color: var(--ink);
+  border-radius: calc(var(--radius-win) - 1px) calc(var(--radius-win) - 1px) 0 0;
+  font: 500 15px/1.2 var(--sans);
+}
+.win-strip .star-strip { position: absolute; left: -12px; top: 2px; width: 165px; height: auto; pointer-events: none; }
+.win-body { padding: 24px; }
+.win-tinted { background: var(--win-tint); }
+.win-inner { border: 1px solid var(--win-border); border-radius: var(--radius-inner); background: var(--surface); }
+@media (max-width: 700px) {
+  .win-strip { min-height: 32px; font-size: 13px; }
+  .win-strip .star-strip { left: -9px; top: 3px; width: 120px; }
+  .win-body { padding: 16px; }
+}
+
+/* Every signed-in page except Home is one main window: the content column is the window, with a lilac
+   strip carrying the three-star line and the page title (h1) after the four-point sparkle. Home draws
+   its own sidebar and main window. The login page keeps its own frame. */
+body:not(.signed-out):not(.on-home) #app {
+  position: relative;
+  width: calc(100% - 48px - var(--win-off)); max-width: 960px;
+  margin: 27px auto 0; padding: 0 24px 28px;
+  background: var(--surface); border: 1px solid var(--win-border); border-radius: var(--radius-win);
+  box-shadow: var(--shadow-win);
+}
+body:not(.signed-out):not(.on-home) #app::before {
+  content: ""; display: block; height: 38px; margin: 0 -24px 24px;
+  background: var(--win-tint); border-radius: calc(var(--radius-win) - 1px) calc(var(--radius-win) - 1px) 0 0;
+}
+body:not(.signed-out):not(.on-home) #app::after {
+  content: ""; position: absolute; left: -12px; top: 3px; width: 165px; height: 34px;
+  background: url("../assets/figma/star-strip.svg") no-repeat left center / contain; pointer-events: none;
+}
+body:not(.signed-out) #app .page-head h1::before,
+.home-title::before {
+  content: ""; display: inline-block; flex: none; width: 28px; height: 43px; margin-right: 14px; vertical-align: -10px;
+  background: url("../assets/figma/sparkle.svg") no-repeat center / contain;
+}
+body:not(.signed-out) .page-head { border-bottom: 0; padding-bottom: 4px; }
+@media (max-width: 959px) {
+  body:not(.signed-out):not(.on-home) #app { width: calc(100% - 24px - var(--win-off)); margin: 12px 0 0 12px; }
+}
+@media (max-width: 700px) {
+  body:not(.signed-out):not(.on-home) #app { padding: 0 16px 20px; }
+  body:not(.signed-out):not(.on-home) #app::before { height: 32px; margin: 0 -16px 16px; }
+  body:not(.signed-out):not(.on-home) #app::after { left: -9px; top: 4px; width: 120px; height: 25px; }
+  body:not(.signed-out) #app .page-head h1::before, .home-title::before { width: 20px; height: 31px; margin-right: 10px; vertical-align: -6px; }
+}
+
+/* ---------- common states for every control ---------- */
+.btn, .icon-btn, .chip, .tool { -webkit-tap-highlight-color: transparent; }
+
+/* ---------- 3.2 primary, 3.3 secondary and text buttons ---------- */
+.btn {
+  min-height: 40px; padding: 0 18px; border-radius: var(--radius-pill);
+  border: 1px solid var(--win-border); background: var(--surface); color: var(--ink);
+  font: 600 14px/1 var(--sans);
+  transition: box-shadow .12s ease, transform .12s ease, background-color .12s ease;
+}
+.btn svg { width: 14px; height: 14px; }
+.btn.primary { background: var(--deep); border-color: var(--accent); color: var(--on-deep); }
+.btn:hover { border-color: var(--win-border); }
+.btn.primary:hover { border-color: var(--accent); }
+@media (hover: hover) {
+  .btn:not([disabled]):hover { box-shadow: var(--shadow-lift); transform: translate(-1px, -1px); }
+  .btn:not(.primary):not([disabled]):hover { background: var(--accent-soft); color: var(--on-tint); }
+}
+.btn:not([disabled]):active { box-shadow: none; transform: translate(2px, 2px); }
+.btn[disabled], .btn.primary[disabled], .btn[disabled]:hover, .btn.primary[disabled]:hover {
+  opacity: 1; border: 1px dashed var(--border); background: none; color: var(--muted); cursor: not-allowed;
+  box-shadow: none; transform: none;
+}
+.btn.danger { color: var(--danger); border-color: var(--danger); }
+.btn.small, .btn-sm { min-height: 32px; padding: 0 14px; font-size: 13px; position: relative; }
+.btn-sm::after { content: ""; position: absolute; inset: -6px 0; }
+@media (max-width: 700px) { .btn { min-height: 44px; } .btn.small, .btn-sm { min-height: 32px; } }
+.btn-text {
+  min-height: 44px; padding: 0 6px; border: 0; border-radius: var(--radius-ctl); background: none;
+  color: var(--accent-strong); font: 600 14px/1 var(--sans); cursor: pointer;
+}
+.btn-text:hover { background: none; text-decoration: underline; text-underline-offset: 3px; }
+
+/* ---------- 3.4 icon buttons ---------- */
+.icon-btn, .icon-btn.plain {
+  position: relative; width: 44px; height: 44px; border: 0; border-radius: 50%;
+  background: none; color: var(--ink);
+}
+.icon-btn::before {
+  content: ""; position: absolute; inset: 4px; border-radius: 50%; background: transparent; z-index: -1;
+}
+.icon-btn { isolation: isolate; }
+.icon-btn svg { width: 20px; height: 20px; }
+@media (hover: hover) {
+  .icon-btn:hover, .icon-btn.plain:hover { background: none; color: var(--on-tint); }
+  .icon-btn:hover::before { background: var(--accent-soft); }
+}
+.icon-btn:active::before { background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--deep); }
+.icon-btn:active { color: var(--on-tint); }
+.icon-btn[disabled] { color: var(--border); cursor: not-allowed; }
+.icon-btn[disabled]::before { display: none; }
+.icon-btn.remove-x, .remove-dash { color: var(--muted); }
+.icon-btn.remove-x svg, .remove-dash svg { width: 18px; height: 18px; }
+.icon-btn:focus-visible { outline-offset: -2px; border-radius: 50%; }
+
+/* ---------- 3.1 sheets, dialogs and drawers: the strip holds the title and the close × ---------- */
+.sheet {
+  padding: 0 22px 20px; border: 1px solid var(--win-border); border-radius: var(--radius-win);
+  background: var(--surface); box-shadow: var(--shadow-win);
+}
+.sheet::backdrop, .drawer::backdrop { background: rgb(15 14 26 / .45); }
+.sheet > .sheet-head, .sheet > form > .sheet-head:first-child, .pick-sheet > .sheet-head {
+  align-items: center; min-height: 44px; margin: 0 -22px 18px; padding: 0 6px 0 22px;
+  background: var(--win-tint); color: var(--ink);
+}
+.sheet-head h2 { margin: 0; }
+.sheet-x { width: 44px; height: 44px; margin: 0; border-radius: 50%; color: var(--ink); position: relative; isolation: isolate; }
+.sheet-x::before { content: ""; position: absolute; inset: 4px; border-radius: 50%; z-index: -1; }
+.sheet-x:hover { background: none; color: var(--on-tint); }
+.sheet-x:hover::before { background: var(--accent-soft); }
+.sheet-x svg { width: 20px; height: 20px; }
+.sheet:not(:has(> .sheet-head, > form > .sheet-head:first-child, .pick-sheet)) { padding-top: 20px; }
+.goal-sheet { padding: 0; }
+.pick-sheet { padding: 0 20px; }
+.pick-sheet > .sheet-head { margin: 0 -20px 0; padding-left: 20px; }
+@media (max-width: 700px) {
+  dialog.sheet:not(.confirm-sheet) {
+    margin: auto 0 0; width: 100%; max-width: 100%; max-height: calc(100dvh - 12px);
+    border-bottom: 0; border-radius: var(--radius-win) var(--radius-win) 0 0; box-shadow: none;
+  }
+}
+
+/* The add sheet's rows: the row add + is the outlined icon button; "✓ Added" is the selected chip. */
+.pick-add {
+  width: 36px; height: 36px; border: 1px solid var(--win-border); background: var(--surface); color: var(--ink);
+  position: relative;
+}
+.pick-add::after { content: ""; position: absolute; inset: -4px; }
+.pick-add:hover, .pick-add:focus-visible { background: var(--accent-soft); color: var(--on-tint); border-color: var(--deep); }
+.pick-added {
+  min-height: 24px; padding: 0 10px; border: 1px solid var(--deep); border-radius: var(--radius-pill);
+  background: var(--accent-soft); color: var(--on-tint); font: 600 12px/1 var(--sans);
+}
+.pick-row.is-added .pick-name { color: var(--ink); }
+.pick-group + .pick-group .pick-group-head { border-top: 2px solid var(--win-border); }
+
+/* The whole card adds the move (owner, 2026-12-01): the row is one button, the + inside it only
+   shows what a tap does. The card runs to the sheet's edges so its hover tint is a full-width band. */
+.pick-row:has(> .pick-card) { padding: 0; min-height: 0; }
+.pick-card {
+  display: flex; align-items: center; gap: 12px; width: calc(100% + 40px); min-height: 52px;
+  margin: 0 -20px; padding: 8px 20px; border: 0; border-radius: 0; background: none;
+  color: inherit; font: inherit; text-align: left; cursor: pointer;
+}
+button.pick-card:hover { background: var(--accent-soft); color: var(--on-tint); }
+button.pick-card:hover .pick-add, button.pick-card:focus-visible .pick-add {
+  background: var(--accent-soft); color: var(--on-tint); border-color: var(--deep);
+}
+button.pick-card:focus-visible { outline: 2px solid var(--deep); outline-offset: -2px; }
+.pick-card .pick-add { display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; }
+/* Already in the list: greyed out and inert. */
+.pick-row.is-added .pick-card { cursor: default; }
+.pick-row.is-added .pick-name, .pick-row.is-added .pick-sub { color: var(--muted); }
+.pick-row.is-added .meter { opacity: .5; }
+.pick-row.is-added .pick-added { border-color: var(--muted); background: none; color: var(--muted); }
+
+/* Each section heading folds its list away; the chevron turns down when it is open. */
+.pick-group-head { padding: 0 20px; }
+.pick-group-toggle {
+  display: flex; align-items: center; gap: 8px; width: 100%; min-height: 40px; padding: 0;
+  border: 0; background: none; color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit;
+  text-align: left; cursor: pointer;
+}
+.pick-group-toggle:hover { color: var(--ink); }
+.pick-group-toggle:focus-visible { outline: 2px solid var(--deep); outline-offset: 2px; }
+.pick-group-toggle svg { flex: none; width: 14px; height: 14px; transition: transform .15s ease; }
+.pick-group-toggle[aria-expanded="true"] svg { transform: rotate(90deg); }
+@media (prefers-reduced-motion: reduce) { .pick-group-toggle svg { transition: none; } }
+.pick-rows[hidden] { display: none; }
+.pick-sub { display: flex; align-items: center; gap: 6px; }
+
+/* Drawers: the journal and the two notepads. A right-hand window on a wide screen, a full-height
+   bottom sheet on a phone. */
+.drawer {
+  position: fixed; inset: 24px 24px 24px auto; margin: 0;
+  width: min(480px, calc(100vw - 48px)); max-width: none; height: auto; max-height: none;
+  padding: 0; display: none; flex-direction: column;
+  border: 1px solid var(--win-border); border-radius: var(--radius-win);
+  background: var(--surface); color: var(--ink); box-shadow: var(--shadow-win); overflow: hidden;
+}
+.drawer[open] { display: flex; }
+.drawer:focus { outline: none; }
+.drawer-strip { flex: none; min-height: 48px; padding: 0 4px 0 12px; }
+.drawer-strip h2 { flex: 1; min-width: 0; }
+.strip-x { color: var(--ink); }
+.drawer-body { flex: 1; min-height: 0; overflow-y: auto; padding: 16px 20px calc(20px + env(safe-area-inset-bottom)); }
+.drawer-line { margin: 0 0 6px; font-size: 14px; }
+.drawer-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; margin-bottom: 12px; font-size: 13px; }
+@media (max-width: 959px) {
+  .drawer {
+    inset: auto 0 0 0; top: calc(12px + env(safe-area-inset-top)); width: 100%;
+    border-bottom: 0; border-radius: var(--radius-win) var(--radius-win) 0 0; box-shadow: none;
+  }
+  .drawer-strip { min-height: 44px; }
+}
+.journal-drawer { padding: 0; background: var(--surface); }
+.journal-drawer .journal-compose { margin-top: 10px; }
+
+/* The notepad itself. */
+.pad-state { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); }
+.pad-state.is-error { color: var(--danger); font-weight: 600; }
+.err-mark {
+  display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 50%;
+  background: var(--danger); color: var(--danger-ink); font: 700 11px/1 var(--sans);
+}
+.pad-body { display: grid; gap: 6px; }
+.pad-text {
+  width: 100%; min-height: max(50vh, 280px); resize: vertical;
+  padding: 14px 16px; border: 1px solid var(--border); border-radius: var(--radius-card);
+  background: var(--field); color: var(--ink); font: 400 18px/1.6 var(--sans); white-space: pre-wrap;
+}
+.pad-text:focus { border-color: var(--ink); outline: 2px solid var(--focus); outline-offset: 2px; }
+.pad-loading { min-height: max(50vh, 280px); border: 1px dashed var(--border); border-radius: var(--radius-card); }
+.pad-count { margin: 0; font-size: 13px; }
+.pad-setup { padding: 18px; }
+.pad-setup h3 { margin-bottom: 6px; }
+.pad-setup p { margin: 0; }
+
+/* ---------- 3.11 the bottom tool bar ---------- */
+.toolbar-wrap {
+  position: sticky; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 9;
+  width: calc(100% - 48px - var(--win-off)); max-width: 960px; margin: 24px auto 16px;
+  pointer-events: none;
+}
+.toolbar {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  min-height: 88px; padding: 0 24px; pointer-events: auto;
+  background: var(--bar); color: var(--bar-ink);
+  border: 1px solid var(--win-border); border-radius: var(--radius-win);
+}
+.toolbar-tip { margin: 0; color: var(--bar-tip); font: 400 15px/1.3 var(--sans); }
+.toolbar-tools { display: flex; align-items: center; gap: 20px; margin-left: auto; }
+.tool {
+  display: grid; justify-items: center; gap: 4px; min-width: 64px; padding: 4px 2px; border: 0;
+  background: none; color: var(--bar-ink); cursor: pointer; border-radius: var(--radius-ctl);
+}
+.tool-disc {
+  display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%;
+  color: var(--on-tint); transition: transform .1s ease, box-shadow .12s ease;
+}
+.tool-disc svg { width: 24px; height: 24px; }
+.tint-ice { background: var(--ice); }
+.tint-lilac { background: var(--accent-soft); color: var(--on-tint); }
+.tint-lime { background: var(--lime); }
+.tool-name { font: 600 12px/1.2 var(--sans); color: var(--bar-ink); }
+@media (hover: hover) { .tool:hover .tool-disc { box-shadow: 0 0 0 2px var(--bar), 0 0 0 4px var(--bar-ink); } }
+.tool:focus-visible { outline: none; }
+.tool:focus-visible .tool-disc { box-shadow: 0 0 0 3px var(--bar), 0 0 0 5px var(--focus); }
+.tool:active .tool-disc { transform: scale(.94); }
+.tool-disc-sm { width: 28px; height: 28px; flex: none; }
+.tool-disc-sm svg { width: 18px; height: 18px; }
+body.on-form .toolbar-wrap, body:has(dialog[open]) .toolbar-wrap { display: none; }
+@media (max-width: 959px) {
+  .toolbar-wrap { width: calc(100% - 24px - var(--win-off)); margin: 16px 0 16px 12px; }
+}
+@media (max-width: 700px) {
+  .toolbar-wrap {
+    position: fixed; left: 8px; right: 8px; bottom: calc(8px + env(safe-area-inset-bottom));
+    width: auto; max-width: none; margin: 0;
+  }
+  .toolbar { min-height: 64px; padding: 0 4px; }
+  .toolbar-tools { flex: 1; gap: 0; margin: 0; }
+  .tool { flex: 1; min-height: 60px; min-width: 44px; align-content: center; }
+  .tool-disc { width: 40px; height: 40px; }
+  .tool-disc svg { width: 22px; height: 22px; }
+  .tool-name { font-size: 11px; }
+  body:not(.signed-out):not(.on-form) { padding-bottom: calc(64px + 8px + 16px + env(safe-area-inset-bottom)); }
+}
+@media (max-width: 599px) { .toolbar-tip { display: none; } }
+main { padding-bottom: 24px; }
+body.on-form main { padding-bottom: 72px; }
+
+/* ---------- 3.7 the personal-difficulty meter: dashes in an ice box, always with its word ---------- */
+.meter { display: inline-flex; align-items: center; gap: 8px; flex: none; }
+.meter-box {
+  display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+  width: 146px; height: 36px; padding: 0 10px; border-radius: var(--radius-inner); background: var(--ice);
+}
+/* An empty dash is Paper in both themes (the box is ice in both). */
+.meter-dash { width: 22px; height: 6px; border-radius: 3px; background: #fdfcfb; flex: none; }
+.meter-dash.on { background: var(--accent); }
+.meter-word { font-size: 13px; color: var(--ink); white-space: nowrap; }
+.meter-word.is-unrated { color: var(--muted); }
+.meter.mini .meter-box { width: 64px; height: 20px; gap: 2px; padding: 0 5px; }
+.meter.mini .meter-dash { width: 10px; height: 5px; }
+.meter.mini .meter-word { font-size: 12px; }
+.meter--stack { flex-direction: column; align-items: flex-start; gap: 3px; }
+.meter--stack .meter-box { width: 88px; height: 28px; gap: 3px; padding: 0 6px; }
+.meter--stack .meter-dash { width: 14px; }
+.meter--stack .meter-word { font-size: 12px; }
+/* The picker: each dash is a radio in a 44 px tall strip. */
+.meter-pick { display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.meter-pick .meter-box { position: relative; padding: 0 6px; }
+.meter-pick .meter-box:focus-within { outline: 2px solid var(--focus); outline-offset: 2px; }
+.meter-pick label { position: relative; display: grid; place-items: center; height: 44px; margin: -4px 0; cursor: pointer; }
+.meter-pick label input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.meter-pick button.meter-hit { position: relative; display: grid; place-items: center; height: 44px; margin: -4px 0; padding: 0; border: 0; background: none; cursor: pointer; }
+@media (hover: hover) {
+  .meter-pick .meter-box:hover .meter-hit .meter-dash,
+  .meter-pick .meter-box:hover label .meter-dash { box-shadow: inset 0 0 0 1px var(--deep); }
+}
+
+/* ---------- 3.8 chips ---------- */
+.chip {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 0 10px;
+  border: 1px solid var(--border); border-radius: var(--radius-pill); background: var(--surface);
+  color: var(--ink); font-size: 13px; font-weight: 500; box-shadow: none;
+}
+a.chip, button.chip { position: relative; text-decoration: none; cursor: pointer; }
+a.chip::after, button.chip::after { content: ""; position: absolute; inset: -8px -2px; }
+a.chip:hover, button.chip:hover { background: var(--accent-soft); color: var(--on-tint); }
+.chip.is-on, .chip[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--deep); color: var(--on-tint); }
+.move-colls .chip { box-shadow: none; }
+.tag-input .chip { min-height: 32px; background: var(--surface); border: 1px solid var(--border); }
+.chip-count {
+  display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px;
+  border-radius: 999px; background: var(--bar); color: var(--bar-ink); font-size: 11px; font-weight: 600;
+}
+.move-row-coll { border: 1px solid var(--border); border-radius: var(--radius-pill); background: var(--surface); color: var(--ink); }
+
+/* ---------- 3.9 the hint chip ---------- */
+.hint {
+  display: inline-flex; align-items: center; gap: 2px; min-height: 28px; padding: 0 0 0 12px;
+  border-radius: var(--radius-pill); background: var(--lime); color: var(--on-tint); font-size: 13px;
+  transition: opacity .15s ease;
+}
+.hint-x {
+  position: relative; display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0;
+  border-radius: 50%; background: none; color: var(--on-tint); cursor: pointer;
+}
+.hint-x::after { content: ""; position: absolute; inset: -8px; }
+.hint-x svg { width: 12px; height: 12px; }
+.hint-x:hover { box-shadow: inset 0 0 0 1px var(--on-tint); }
+.hint.is-leaving { opacity: 0; }
+
+/* ---------- the segmented control is only a view switch now ---------- */
+.seg-btn[aria-pressed="true"], .seg-tabs .seg-btn[aria-pressed="true"], .seg-tabs .seg-btn[aria-pressed="true"]:hover {
+  background: var(--accent-soft); border-color: var(--deep); color: var(--on-tint);
+}
+
+/* ---------- cards inside a window are flat, with the 6 px card radius ---------- */
+.card, .move-row, .stack.grouped { border-radius: var(--radius-card); }
+.card { border-color: var(--border); box-shadow: none; }
+
+/* ---------- Home (design plan section 4) ---------- */
+body.on-home #app { max-width: none; padding: 0; }
+.home {
+  display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 32px; align-items: start;
+  width: calc(100% - 48px - var(--win-off)); max-width: 1392px; margin: 27px auto 0; padding-left: 24px;
+}
+.home-side { padding: 20px; display: grid; gap: 18px; }
+.home-hi {
+  margin: 0; color: var(--deep); font: 600 20px/1.2 var(--sans); text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+html[data-theme="dark"] .home-hi { color: var(--accent-strong); }
+@media (prefers-color-scheme: dark) { html:not([data-theme="light"]) .home-hi { color: var(--accent-strong); } }
+.home-avatar {
+  display: grid; place-items: center; aspect-ratio: 1; width: 100%;
+  background: radial-gradient(circle, #fdfcfb 1.5px, transparent 2px) 0 0 / 24px 24px, var(--ice);
+}
+.home-avatar .avatar {
+  width: 66%; height: auto; aspect-ratio: 1; border: 0; border-radius: 0; background: #fdfcfb;
+}
+.home-avatar img.avatar { padding: 6%; }
+.home-avatar .avatar-letter { color: var(--on-tint); font: 600 56px/1 var(--sans); }
+.home-hi-count { display: none; }
+.home-sticker { text-align: center; }
+.home-sticker img { width: 210px; max-width: 100%; height: auto; display: inline-block; }
+html[data-theme="dark"] .home-sticker img { background: var(--accent-soft); border-radius: var(--radius-card); padding: 8px; }
+@media (prefers-color-scheme: dark) { html:not([data-theme="light"]) .home-sticker img { background: var(--accent-soft); border-radius: var(--radius-card); padding: 8px; } }
+.home-stat { padding: 16px; }
+.home-eyebrow { margin: 0 0 6px; color: var(--muted); font: 600 11px/1.3 var(--sans); letter-spacing: .06em; text-transform: uppercase; }
+.home-stat-line { display: flex; align-items: center; gap: 14px; margin: 0; font-size: 16px; line-height: 1.3; }
+.home-stat-num { color: var(--deep); font: 600 44px/1 var(--sans); font-variant-numeric: tabular-nums; }
+html[data-theme="dark"] .home-stat-num { color: var(--accent-strong); }
+@media (prefers-color-scheme: dark) { html:not([data-theme="light"]) .home-stat-num { color: var(--accent-strong); } }
+.home-heart { margin: 0; color: var(--ink); font: 600 13px/1.3 var(--sans); }
+.heart { color: var(--accent); font-size: 15px; margin-left: 2px; }
+.home-below { display: none; }
+
+.home-main .win-strip { min-height: 40px; }
+.home-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 16px; margin-bottom: 26px; }
+.home-title { display: flex; align-items: center; }
+.home-title::before { width: 36px; height: 52px; }
+.goal-cols, .goal-row {
+  display: grid; align-items: center;
+  grid-template-columns: 44px minmax(0, 1fr) 166px 214px 44px; column-gap: 12px;
+}
+.goal-cols {
+  padding: 0 4px 10px 16px; color: var(--muted); font: 600 11px/1 var(--sans);
+  letter-spacing: .06em; text-transform: uppercase;
+}
+.goal-cols span:first-child { grid-column: 2; }
+.goal-cols span:nth-child(3) { padding-left: 28px; }
+.goal-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 13px; }
+.goal-row {
+  position: relative; min-height: 91px; padding: 8px 4px 8px 16px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-card);
+  cursor: grab; touch-action: pan-y;
+}
+.goal-row::before {
+  content: ""; position: absolute; left: 0; top: 8px; bottom: 8px; width: 4px; border-radius: 2px; background: var(--deep);
+}
+.goal-row.reordering { cursor: grabbing; z-index: 2; box-shadow: var(--shadow-lift); transition: none; }
+.goal-row.drop-before { box-shadow: inset 0 3px 0 var(--deep); }
+.goal-grip { color: var(--muted); cursor: grab; }
+.goal-grip svg { width: 18px; height: 18px; }
+.goal-name { display: grid; gap: 2px; min-width: 0; }
+.goal-name a { color: var(--ink); text-decoration: none; font: 600 22px/1.2 var(--sans); overflow-wrap: anywhere; }
+.goal-name a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.goal-sub { color: var(--muted); font-size: 12px; }
+.goal-status .status-pick { width: 166px; }
+.goal-meter { padding-left: 28px; }
+.goal-meter-sm { display: none; }
+.goal-x { justify-self: end; }
+.hint { margin: 26px 0 0; }
+.home-empty { padding: 28px 0 8px; }
+.home-empty h3 { margin-bottom: 6px; }
+.home-empty p { margin: 0; color: var(--ink); }
+
+/* The tool bar sits under the main window on Home, not under the sidebar. */
+body.on-home .toolbar-wrap { max-width: 1392px; padding-left: calc(24px + 280px + 32px); }
+
+@media (max-width: 1439px) {
+  .home { grid-template-columns: 240px minmax(0, 1fr); }
+  body.on-home .toolbar-wrap { padding-left: calc(24px + 240px + 32px); }
+  .goal-cols, .goal-row { grid-template-columns: 44px minmax(0, 1fr) 166px 200px 44px; }
+}
+@media (max-width: 1199px) {
+  .goal-cols, .goal-row { grid-template-columns: 44px minmax(0, 1fr) 150px 120px 44px; column-gap: 8px; }
+  .goal-status .status-pick { width: 150px; min-width: 150px; }
+  .goal-meter { padding-left: 0; }
+  .goal-cols span:nth-child(3) { padding-left: 0; }
+  .goal-meter-lg { display: none; }
+  .goal-meter-sm { display: inline-flex; }
+}
+
+/* Phone and tablet: one column. The sidebar is a greeting window; the goals keep the fold. */
+@media (max-width: 959px) {
+  .home { grid-template-columns: minmax(0, 1fr); gap: 12px; width: calc(100% - 24px - var(--win-off)); margin: 12px 0 0 12px; padding: 0; }
+  .home-side {
+    grid-template-columns: 64px minmax(0, 1fr); grid-template-rows: auto auto; column-gap: 12px; row-gap: 2px;
+    align-items: center; padding: 12px;
+  }
+  .home-side .in-side, .home-stat { display: none; }
+  .home-avatar { grid-row: 1 / span 2; grid-column: 1; width: 64px; background-size: 12px 12px, auto; background-position: 0 0; }
+  .home-avatar .avatar { width: 48px; }
+  .home-avatar .avatar-letter { font-size: 22px; }
+  .home-hi { grid-column: 2; align-self: end; }
+  .home-hi-count { display: block; grid-column: 2; align-self: start; font-size: 14px; color: var(--ink); }
+  .home-hi-count b { color: var(--deep); font: 600 20px/1 var(--sans); }
+  html[data-theme="dark"] .home-hi-count b { color: var(--accent-strong); }
+  .home-below { display: grid; justify-items: center; gap: 10px; padding: 16px 0 8px; }
+  .home-below .home-sticker img { width: 180px; }
+  body.on-home .toolbar-wrap { padding-left: 0; max-width: none; }
+  .home-head { margin-bottom: 14px; }
+  .goal-cols { display: none; }
+  .goal-list { gap: 8px; }
+  .goal-row {
+    grid-template-columns: 44px minmax(0, 1fr) 44px; grid-template-rows: auto auto; row-gap: 6px; column-gap: 4px;
+    min-height: 0; padding: 8px 4px 12px 12px;
+  }
+  .goal-grip, .goal-grip-gap { grid-column: 1; grid-row: 1; }
+  .goal-name { grid-column: 2; grid-row: 1; }
+  .goal-name a { font-size: 18px; }
+  .goal-x { grid-column: 3; grid-row: 1; align-self: start; }
+  .goal-status { grid-column: 1 / span 2; grid-row: 2; display: flex; align-items: flex-start; gap: 12px; }
+  .goal-meter { grid-column: 1 / -1; grid-row: 2; padding-left: calc(136px + 12px); }
+  .goal-status .status-pick { width: 136px; min-width: 136px; }
+}
+@media (max-width: 959px) and (prefers-color-scheme: dark) {
+  html:not([data-theme="light"]) .home-hi-count b { color: var(--accent-strong); }
+}
+@media (max-width: 700px) {
+  .home-title::before { width: 22px; height: 34px; }
+  .home-head .btn { min-height: 44px; }
+}
+@media (max-width: 959px) { .goal-meter { pointer-events: none; } }
+.goal-cols, .goal-row { grid-template-columns: 44px minmax(0, 1fr) 166px 268px 44px; }
+@media (max-width: 1439px) { .goal-cols, .goal-row { grid-template-columns: 44px minmax(0, 1fr) 166px 250px 44px; } }
+@media (max-width: 1199px) { .goal-cols, .goal-row { grid-template-columns: 44px minmax(0, 1fr) 150px 120px 44px; } }
+@media (max-width: 959px) { .goal-cols, .goal-row { grid-template-columns: 44px minmax(0, 1fr) 44px; } }
+@media (max-width: 700px) {
+  h1 { font-size: 24px; }
+  .status-pick select { padding: 0 28px 0 30px; }
+  .status-pick::before { left: 12px; }
+  .status-pick::after { right: 12px; }
+  .goal-status .status-pick { width: 150px; min-width: 150px; }
+  .goal-meter { padding-left: calc(150px + 12px); }
+  .home-head .btn { padding: 0 14px; }
+}
+@media (max-width: 359px) {
+  .goal-status .status-pick { width: 140px; min-width: 140px; }
+  .goal-status .status-pick select { font-size: 13px; padding: 0 24px 0 28px; }
+  .goal-status .status-pick::before { left: 11px; }
+  .goal-status .status-pick::after { right: 10px; }
+  .goal-meter { padding-left: calc(140px + 8px); }
+}
+/* "✓ Added" on a dictionary row: the selected chip (design plan 3.8, UA C5). */
+.added-chip { min-height: 24px; padding: 0 10px; font-size: 12px; font-weight: 600; }
+.added-chip svg { width: 13px; height: 13px; }
+/* The row add + on a dictionary row: the outlined icon button. */
+.icon-btn-hover {
+  position: relative; width: 36px; height: 36px; border: 1px solid var(--win-border); border-radius: 50%;
+  background: var(--surface); color: var(--ink);
+}
+.icon-btn-hover::after { content: ""; position: absolute; inset: -4px; }
+.icon-btn-hover:hover { background: var(--accent-soft); border-color: var(--deep); color: var(--on-tint); }
+/* Community's view switch: the chosen half is paper with a deep edge on the lilac track. */
+.seg-tabs { border-color: transparent; }
+.seg-tabs .seg-btn[aria-pressed="true"], .seg-tabs .seg-btn[aria-pressed="true"]:hover {
+  background: var(--surface); border: 1px solid var(--deep); color: var(--ink); box-shadow: none;
+}
+.seg-tabs .seg-btn:hover { background: var(--surface); color: var(--ink); }
+.status-line { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 12px; }
+.move-hero .meter-pick { margin-top: 12px; }
+.media-empty-hide { margin-top: 4px; }
+.media-empty-wrap { position: relative; }
+/* The form's own action bar is the only bar at the bottom of Add/Edit move now (no tab bar under it). */
+.form-bar { margin: 8px -24px 0; padding-left: 24px; padding-right: 24px; background: var(--surface); }
+@media (max-width: 700px) {
+  .form-bar { bottom: 0; margin: 8px -16px 0; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); }
+  html:has(body.on-form) { scroll-padding-bottom: 96px; }
+}
+/* A profile head carries the dancer's name, not a page title: no sparkle, tighter spacing. */
+body:not(.signed-out) #app .profile-head h1::before { display: none; }
+.profile-head h1 { letter-spacing: .04em; }
+/* Section-level add ("+ Add" on an empty attribute, the collections +, the add-chip): the small
+   secondary button (design plan 3.3, UA C4). */
+.attr-add, .colls-add, .add-chip {
+  position: relative; min-height: 32px; border: 1px solid var(--win-border); border-radius: var(--radius-pill);
+  background: var(--surface); color: var(--ink); font: 600 13px/1 var(--sans);
+}
+.attr-add::after, .colls-add::after, .add-chip::after { content: ""; position: absolute; inset: -6px 0; }
+.attr-add:hover, .colls-add:hover, .add-chip:hover { border-color: var(--deep); background: var(--accent-soft); color: var(--on-tint); }
+/* Login keeps its own Login v2 button - magenta with an ink label - until the owner says to switch it
+   (design plan K8). Every signed-in screen uses the deep-magenta primary. */
+body.signed-out .btn.primary, body.signed-out .btn.primary:hover, .btn.primary.auth-submit, .btn.primary.auth-submit:hover { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+
+/* ---------- QA fixes (run 3) ---------- */
+/* B1: the tool bar never covers a control, at any scroll position.
+   Wide screens (701 px and up): the bar is part of the page, as the frame draws it - in the flow at
+   the end of the content column, under the main window - not floating over it.
+   Phones: the bar stays fixed at the bottom (one tap from anywhere), but the page itself scrolls in
+   the space above it. The body is the scroll container and ends where the bar's band begins, so no
+   row can ever slide underneath the bar. */
+.toolbar-wrap { position: relative; bottom: auto; }
+@media (max-width: 700px) {
+  :root { --bar-space: calc(64px + 16px + env(safe-area-inset-bottom)); }
+  html:has(body:not(.signed-out)) { height: 100%; overflow: hidden; }
+  body:not(.signed-out), body:not(.signed-out):not(.on-form) {
+    height: calc(100dvh - var(--bar-space)); overflow-y: auto; overscroll-behavior-y: contain;
+    padding-bottom: 16px; scroll-padding-top: 72px;
+  }
+  body.on-form:not(.signed-out) { height: 100dvh; padding-bottom: 0; }
+  .toolbar-wrap { position: fixed; bottom: calc(8px + env(safe-area-inset-bottom)); }
+}
+
+/* B4: no browser-drawn clear × on any search field (it was steel blue and a third × style). */
+input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; display: none; }
+
+/* B3: the Add/Edit move difficulty picker is the shared meter - dashes in an ice box, the word beside
+   it. Empty dashes are Paper in both themes, so they stay visible in dark mode. */
+.form .meter-pick { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.diff-pick {
+  display: inline-flex; align-items: center; justify-content: center; gap: 4px; max-width: none;
+  width: 146px; height: 36px; padding: 0 10px; border-radius: var(--radius-inner); background: var(--ice);
+}
+.diff-pick:focus-within { outline: 2px solid var(--focus); outline-offset: 2px; }
+.diff-opt { display: grid; place-items: center; height: 44px; padding: 0; margin: -4px 0; }
+.diff-opt span, .diff-opt:hover span {
+  display: block; width: 22px; height: 6px; border-radius: 3px; background: #fdfcfb; box-shadow: none;
+}
+.diff-opt input:focus-visible + span { outline: none; }
+@media (hover: hover) { .diff-pick:hover .diff-opt span { box-shadow: inset 0 0 0 1px var(--deep); } }
+.diff-pick:has(input[value="1"]:checked) .diff-opt:nth-child(-n+1) span,
+.diff-pick:has(input[value="2"]:checked) .diff-opt:nth-child(-n+2) span,
+.diff-pick:has(input[value="3"]:checked) .diff-opt:nth-child(-n+3) span,
+.diff-pick:has(input[value="4"]:checked) .diff-opt:nth-child(-n+4) span,
+.diff-pick:has(input[value="5"]:checked) .diff-opt:nth-child(-n+5) span { background: var(--accent); }
+@media (max-width: 700px) { body.on-form:not(.signed-out) { scroll-padding-bottom: 96px; } }

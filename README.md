@@ -335,10 +335,11 @@ service role key that Edge Functions are given. The message
     is unchanged: tricks simply have one name, and the trick page says what to run instead of offering
     the form.
 
-    **This replaces the suggest-a-rename flow, and `supabase/entry-edits.sql` with it.** That file is
-    still on disk and nothing reads or writes it any more: the `entry_edits` table it made and any
-    rows in it stay exactly as they are - dropping data is not a "safe to run again" thing to do -
-    and it can be dropped by hand if you would rather. Nobody can file a rename proposal now, which is
+    **This replaces the suggest-a-rename flow, and the old `supabase/entry-edits.sql` with it.** That
+    file was deleted on 2026-12-01 (it is in git history) because nothing reads or writes it any more.
+    If it was run, the `entry_edits` table it made and any rows in it stay exactly as they are -
+    dropping data is not a "safe to run again" thing to do - and it can be dropped by hand if you
+    would rather. Nobody can file a rename proposal now, which is
     why the admin Review queue is one list rather than two, and why a member who calls a trick
     something else writes that down where a search finds it instead of arguing it into a new name.
 
@@ -428,15 +429,10 @@ service role key that Edge Functions are given. The message
     what to run where the Dancers field would be, and a collection's share box explains that inviting
     needs the file re-run.
 
-**To check the rules rather than trust them: `supabase/security-check.sql`.** Run it in the SQL
-editor after any change to a policy or a grant. It impersonates three sessions - a dancer, an admin
-and a visitor with no account - and tries the things you would not want done: publishing a trick
-without review, approving or rejecting someone else's suggestion, reading their pending ones,
-making yourself an admin, writing the `admins` table. Nothing it does changes the database: each
-attempt runs inside a subtransaction that is rolled back on the next line, fixtures included. It
-reports `ok`, `VULNERABLE` (fix this), `UNEXPECTED` (it refused something an admin needs), or
-`not applicable` (that table or function does not exist yet), then lists the grants and policies
-behind the verdicts.
+**To check the rules rather than trust them:** there was a `supabase/security-check.sql` that tried
+the forbidden things (publishing a trick without review, making yourself an admin) and rolled each
+attempt back. It was deleted on 2026-12-01 as no longer needed; it is in git history if you want to
+run it again after a policy change.
 
 Two queries that answer most questions when a screen comes up empty:
 
