@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="375" height="56" viewBox="0 0 375 56" fill="none">
+  <!-- Search bar for myPoleMagazine. Drag this file into Figma: the text stays an editable text layer
+       (IBM Plex Sans), the icon and underline stay vectors. Board colours: ink #0F0E1A, muted #686480. -->
+  <rect id="Background" width="375" height="56" fill="#FDFCFB"/>
+  <g id="Search icon" stroke="#0F0E1A" stroke-width="1.6" stroke-linecap="round">
+    <circle cx="25" cy="27" r="5.5"/>
+    <path d="M29.2 31.2 33 35"/>
+  </g>
+  <text id="Placeholder" x="48" y="33" fill="#686480" font-family="IBM Plex Sans" font-size="16">Search moves, entries, notes</text>
+  <rect id="Underline" x="16" y="47" width="343" height="2" fill="#0F0E1A"/>
+</svg>

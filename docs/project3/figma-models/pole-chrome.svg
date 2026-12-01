@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="440" viewBox="0 0 1000 440" fill="none">
+<title>POLE chrome sticker</title>
+<defs>
+  <!-- The chrome body: pale top, a hard "horizon" at the middle, lighter again at the bottom. -->
+  <linearGradient id="chrome" x1="0" y1="0" x2="0" y2="100" gradientUnits="userSpaceOnUse">
+    <stop offset="0" stop-color="#F6E6FD"/>
+    <stop offset=".22" stop-color="#DDB3F0"/>
+    <stop offset=".49" stop-color="#B57AD9"/>
+    <stop offset=".5" stop-color="#8E4FBA"/>
+    <stop offset=".72" stop-color="#B27AD6"/>
+    <stop offset="1" stop-color="#EBC6F7"/>
+  </linearGradient>
+  <linearGradient id="gloss" x1="0" y1="0" x2="0" y2="48" gradientUnits="userSpaceOnUse">
+    <stop offset="0" stop-color="#fff" stop-opacity=".75"/>
+    <stop offset="1" stop-color="#fff" stop-opacity=".05"/>
+  </linearGradient>
+  <radialGradient id="plate" cx="500" cy="220" r="470" gradientTransform="translate(0 220) scale(1 .4) translate(0 -220)" gradientUnits="userSpaceOnUse">
+    <stop offset=".7" stop-color="#fff"/>
+    <stop offset=".9" stop-color="#FCEAF5"/>
+    <stop offset="1" stop-color="#F4C3E1"/>
+  </radialGradient>
+  <linearGradient id="ring" x1="30" y1="0" x2="970" y2="0" gradientUnits="userSpaceOnUse">
+    <stop offset="0" stop-color="#F06BB4"/>
+    <stop offset=".14" stop-color="#FFE3F2"/>
+    <stop offset=".3" stop-color="#E9579F"/>
+    <stop offset=".46" stop-color="#FFFFFF"/>
+    <stop offset=".62" stop-color="#F58CC6"/>
+    <stop offset=".8" stop-color="#FFF0F8"/>
+    <stop offset="1" stop-color="#E24E99"/>
+  </linearGradient>
+  <radialGradient id="sparkGlow">
+    <stop offset="0" stop-color="#fff"/>
+    <stop offset=".35" stop-color="#fff" stop-opacity=".55"/>
+    <stop offset="1" stop-color="#FFD6EE" stop-opacity="0"/>
+  </radialGradient>
+  <clipPath id="inside"><g transform="translate(80 152) skewX(-12) scale(1.35)"><path fill-rule="evenodd" d="M0 0H130L150 20V52L130 72H26V100H0Z M26 22H120L126 28V44L120 50H26Z" transform="translate(0 0)"/><path fill-rule="evenodd" d="M20 0H140L160 20V80L140 100H20L0 80V20Z M32 24H128L136 32V68L128 76H32L24 68V32Z" transform="translate(168 0)"/><path fill-rule="evenodd" d="M0 0H26V76H140V100H20L0 80Z" transform="translate(346 0)"/><path fill-rule="evenodd" d="M20 0H140V24H26V38H118V62H26V76H140V100H20L0 80V20Z" transform="translate(504 0)"/></g></clipPath>
+</defs>
+
+<g id="Sticker edge">
+  <ellipse cx="502" cy="226" rx="492" ry="208" fill="#7A3A6A" fill-opacity=".12"/>
+  <ellipse cx="500" cy="220" rx="492" ry="208" fill="#fff" stroke="#EBD6EC" stroke-width="2"/>
+</g>
+<g id="Ring" transform="rotate(-2 500 220)">
+  <ellipse id="Glow" cx="500" cy="220" rx="470" ry="190" stroke="#F7A8D2" stroke-opacity=".35" stroke-width="30"/>
+  <ellipse id="Plate" cx="500" cy="220" rx="470" ry="190" fill="url(#plate)"/>
+  <ellipse id="Ring band" cx="500" cy="220" rx="470" ry="190" stroke="url(#ring)" stroke-width="16"/>
+  <ellipse id="Outer line" cx="500" cy="220" rx="480" ry="200" stroke="#C94E8E" stroke-width="2"/>
+  <ellipse id="Inner line" cx="500" cy="220" rx="459" ry="179" stroke="#D86AA8" stroke-opacity=".7" stroke-width="1.5"/>
+</g>
+
+<g id="POLE" transform="translate(80 152) skewX(-12) scale(1.35)">
+  <g id="Shadow edge"><path fill-rule="evenodd" d="M0 0H130L150 20V52L130 72H26V100H0Z M26 22H120L126 28V44L120 50H26Z" transform="translate(0 3.5)" stroke="#5E2470" stroke-width="26" stroke-linejoin="miter"/><path fill-rule="evenodd" d="M20 0H140L160 20V80L140 100H20L0 80V20Z M32 24H128L136 32V68L128 76H32L24 68V32Z" transform="translate(168 3.5)" stroke="#5E2470" stroke-width="26" stroke-linejoin="miter"/><path fill-rule="evenodd" d="M0 0H26V76H140V100H20L0 80Z" transform="translate(346 3.5)" stroke="#5E2470" stroke-width="26" stroke-linejoin="miter"/><path fill-rule="evenodd" d="M20 0H140V24H26V38H118V62H26V76H140V100H20L0 80V20Z" transform="translate(504 3.5)" stroke="#5E2470" stroke-width="26" stroke-linejoin="miter"/></g>
+  <g id="White rim"><path fill-rule="evenodd" d="M0 0H130L150 20V52L130 72H26V100H0Z M26 22H120L126 28V44L120 50H26Z" transform="translate(0 0)" stroke="#FFFFFF" stroke-width="17" stroke-linejoin="miter"/><path fill-rule="evenodd" d="M20 0H140L160 20V80L140 100H20L0 80V20Z M32 24H128L136 32V68L128 76H32L24 68V32Z" transform="translate(168 0)" stroke="#FFFFFF" stroke-width="17" stroke-linejoin="miter"/><path fill-rule="evenodd" d="M0 0H26V76H140V100H20L0 80Z" transform="translate(346 0)" stroke="#FFFFFF" stroke-width="17" stroke-linejoin="miter"/><path fill-rule="evenodd" d="M20 0H140V24H26V38H118V62H26V76H140V100H20L0 80V20Z" transform="translate(504 0)" stroke="#FFFFFF" stroke-width="17" stroke-linejoin="miter"/></g>
+  <g id="Purple outline"><path fill-rule="evenodd" d="M0 0H130L150 20V52L130 72H26V100H0Z M26 22H120L126 28V44L120 50H26Z" transform="translate(0 0)" stroke="#9C5CC4" stroke-width="5" stroke-linejoin="miter"/><path fill-rule="evenodd" d="M20 0H140L160 20V80L140 100H20L0 80V20Z M32 24H128L136 32V68L128 76H32L24 68V32Z" transform="translate(168 0)" stroke="#9C5CC4" stroke-width="5" stroke-linejoin="miter"/><path fill-rule="evenodd" d="M0 0H26V76H140V100H20L0 80Z" transform="translate(346 0)" stroke="#9C5CC4" stroke-width="5" stroke-linejoin="miter"/><path fill-rule="evenodd" d="M20 0H140V24H26V38H118V62H26V76H140V100H20L0 80V20Z" transform="translate(504 0)" stroke="#9C5CC4" stroke-width="5" stroke-linejoin="miter"/></g>
+  <g id="Chrome body"><path fill-rule="evenodd" d="M0 0H130L150 20V52L130 72H26V100H0Z M26 22H120L126 28V44L120 50H26Z" transform="translate(0 0)" fill="url(#chrome)"/><path fill-rule="evenodd" d="M20 0H140L160 20V80L140 100H20L0 80V20Z M32 24H128L136 32V68L128 76H32L24 68V32Z" transform="translate(168 0)" fill="url(#chrome)"/><path fill-rule="evenodd" d="M0 0H26V76H140V100H20L0 80Z" transform="translate(346 0)" fill="url(#chrome)"/><path fill-rule="evenodd" d="M20 0H140V24H26V38H118V62H26V76H140V100H20L0 80V20Z" transform="translate(504 0)" fill="url(#chrome)"/></g>
+</g>
+<g id="Bevel and gloss" clip-path="url(#inside)">
+  <g transform="translate(80 152) skewX(-12) scale(1.35)">
+    <g id="Top light"><path fill-rule="evenodd" d="M0 0H130L150 20V52L130 72H26V100H0Z M26 22H120L126 28V44L120 50H26Z" transform="translate(0 2.2)" stroke="#FFFFFF" stroke-opacity=".9" stroke-width="4"/><path fill-rule="evenodd" d="M20 0H140L160 20V80L140 100H20L0 80V20Z M32 24H128L136 32V68L128 76H32L24 68V32Z" transform="translate(168 2.2)" stroke="#FFFFFF" stroke-opacity=".9" stroke-width="4"/><path fill-rule="evenodd" d="M0 0H26V76H140V100H20L0 80Z" transform="translate(346 2.2)" stroke="#FFFFFF" stroke-opacity=".9" stroke-width="4"/><path fill-rule="evenodd" d="M20 0H140V24H26V38H118V62H26V76H140V100H20L0 80V20Z" transform="translate(504 2.2)" stroke="#FFFFFF" stroke-opacity=".9" stroke-width="4"/></g>
+    <g id="Bottom shade"><path fill-rule="evenodd" d="M0 0H130L150 20V52L130 72H26V100H0Z M26 22H120L126 28V44L120 50H26Z" transform="translate(0 -3)" stroke="#4E1A66" stroke-opacity=".45" stroke-width="5"/><path fill-rule="evenodd" d="M20 0H140L160 20V80L140 100H20L0 80V20Z M32 24H128L136 32V68L128 76H32L24 68V32Z" transform="translate(168 -3)" stroke="#4E1A66" stroke-opacity=".45" stroke-width="5"/><path fill-rule="evenodd" d="M0 0H26V76H140V100H20L0 80Z" transform="translate(346 -3)" stroke="#4E1A66" stroke-opacity=".45" stroke-width="5"/><path fill-rule="evenodd" d="M20 0H140V24H26V38H118V62H26V76H140V100H20L0 80V20Z" transform="translate(504 -3)" stroke="#4E1A66" stroke-opacity=".45" stroke-width="5"/></g>
+    <g id="Inner line"><path fill-rule="evenodd" d="M0 0H130L150 20V52L130 72H26V100H0Z M26 22H120L126 28V44L120 50H26Z" transform="translate(0 0)" stroke="#F6E6FD" stroke-opacity=".8" stroke-width="2"/><path fill-rule="evenodd" d="M20 0H140L160 20V80L140 100H20L0 80V20Z M32 24H128L136 32V68L128 76H32L24 68V32Z" transform="translate(168 0)" stroke="#F6E6FD" stroke-opacity=".8" stroke-width="2"/><path fill-rule="evenodd" d="M0 0H26V76H140V100H20L0 80Z" transform="translate(346 0)" stroke="#F6E6FD" stroke-opacity=".8" stroke-width="2"/><path fill-rule="evenodd" d="M20 0H140V24H26V38H118V62H26V76H140V100H20L0 80V20Z" transform="translate(504 0)" stroke="#F6E6FD" stroke-opacity=".8" stroke-width="2"/></g>
+    <rect id="Gloss" x="-40" y="0" width="760" height="47" fill="url(#gloss)"/>
+  </g>
+</g>
+
+<g id="Sparkle 1"><circle cx="232" cy="44" r="33.0" fill="url(#sparkGlow)"/><path d="M232 0Q236.84 39.16 276 44Q236.84 48.84 232 88Q227.16 48.84 188 44Q227.16 39.16 232 0Z" fill="#fff"/></g>
+<g id="Sparkle 2"><circle cx="930" cy="150" r="22.5" fill="url(#sparkGlow)"/><path d="M930 120Q933.3 146.7 960 150Q933.3 153.3 930 180Q926.7 153.3 900 150Q926.7 146.7 930 120Z" fill="#fff"/></g>
+<g id="Sparkle 3"><circle cx="742" cy="398" r="27.0" fill="url(#sparkGlow)"/><path d="M742 362Q745.96 394.04 778 398Q745.96 401.96 742 434Q738.04 401.96 706 398Q738.04 394.04 742 362Z" fill="#fff"/></g>
+<g id="Sparkle 4"><circle cx="110" cy="312" r="15.0" fill="url(#sparkGlow)"/><path d="M110 292Q112.2 309.8 130 312Q112.2 314.2 110 332Q107.8 314.2 90 312Q107.8 309.8 110 292Z" fill="#fff"/></g>
+<g id="Sparkle 5"><circle cx="560" cy="140" r="12.0" fill="url(#sparkGlow)"/><path d="M560 124Q561.76 138.24 576 140Q561.76 141.76 560 156Q558.24 141.76 544 140Q558.24 138.24 560 124Z" fill="#fff"/></g>
+</svg>

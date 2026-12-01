@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="150" height="492" viewBox="0 0 150 492" fill="none">
+  <!-- Continuation of flourish.png (owner's Figma export). Nothing new is added: the export's two
+       ribbon strands leave its right edge (y 433.4 rising at 0.7; y 448 rising at 0.43), curl back on
+       themselves and fade out, in the same crimson-pink at the same faint strength. -->
+  <defs>
+    <!-- Strands are drawn solid and faded by this mask, so the taper strokes over them don't stack
+         into a darker patch. The fade runs out from the seam, so the curls' tips are the faintest. -->
+    <radialGradient id="fade" cx="0" cy="440" r="150" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#fff" stop-opacity=".17"/>
+      <stop offset=".6" stop-color="#fff" stop-opacity=".13"/>
+      <stop offset="1" stop-color="#fff" stop-opacity=".05"/>
+    </radialGradient>
+    <mask id="fade-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="150" height="492">
+      <rect width="150" height="492" fill="url(#fade)"/>
+    </mask>
+    <!-- the export's strands are ~4.5 px wide at its edge; the taper narrows them to the trail's own -->
+    <linearGradient id="taper" x1="0" y1="0" x2="60" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#C40046"/>
+      <stop offset="1" stop-color="#C40046" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+
+  <g mask="url(#fade-mask)" stroke="#C40046" stroke-linecap="round">
+    <path stroke="url(#taper)" stroke-width="4.5" stroke-linecap="butt" d="M-4 436.2L0 433.4C26 415 56 398 84 396"/>
+    <path stroke="url(#taper)" stroke-width="4.5" stroke-linecap="butt" d="M-4 449.7L0 448C34 434 70 428 98 434"/>
+    <!-- upper strand: up and over, then curls back under itself -->
+    <path stroke-width="3" d="M-4 436.2L0 433.4C26 415 56 398 84 396c26-2 40 18 30 34-9 14-30 12-34-2-3-10 6-18 14-14"/>
+    <!-- lower strand: a wider, shallower curl beneath it -->
+    <path stroke-width="1.6" d="M-4 449.7L0 448C34 434 70 428 98 434c24 5 36 26 22 40-12 12-32 4-30-10 1-9 11-12 16-6"/>
+  </g>
+</svg>

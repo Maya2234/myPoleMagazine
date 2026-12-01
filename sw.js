@@ -1,6 +1,6 @@
 /* Service worker: caches the app shell so the app opens offline.
  * Bump CACHE whenever you change any file below, or users keep the old copy. */
-const CACHE = 'mypolemagazine-v132';
+const CACHE = 'mypolemagazine-v150';
 const CDN = 'https://esm.sh';   // the Supabase client is imported from here
 const SHELL = [
   './',
@@ -20,6 +20,19 @@ const SHELL = [
   'icons/avatars/pleaser-boot.jpg',
   'icons/avatars/pleaser-orange.jpg',
   'icons/avatars/pleaser-pink.jpg',
+  'assets/fonts/IBMPlexSans-Regular.woff2',
+  'assets/fonts/IBMPlexSans-Italic.woff2',
+  'assets/fonts/IBMPlexSans-SemiBold.woff2',
+  'assets/fonts/IBMPlexSans-SemiBoldItalic.woff2',
+  'assets/figma/heel-icon.svg',
+  'assets/figma/wordmark.svg',
+  'assets/figma/wordmark-on-dark.svg',
+  'assets/figma/wordmark-star-tagline.svg',
+  'assets/figma/wordmark-star-on-dark.svg',
+  'assets/figma/dancer-wordmark.png',
+  'assets/figma/flourish.png',
+  'assets/figma/flourish-trail.svg',
+  'assets/figma/asterisk.svg',
 ];
 
 self.addEventListener('install', (event) => {

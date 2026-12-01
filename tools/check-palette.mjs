@@ -151,10 +151,18 @@ const TEXT = [
   ['lvl1 fg on lvl1 bg', '--lvl1-fg', '--lvl1-bg'],
   ['lvl2 fg on lvl2 bg', '--lvl2-fg', '--lvl2-bg'],
   ['lvl3 fg on lvl3 bg', '--lvl3-fg', '--lvl3-bg'],
+  ['ink on a field', '--ink', '--field'],
+  ['muted (placeholder) on a field', '--muted', '--field'],
+  ['"Pole" in the header wordmark on the bar', '--bar-accent', '--bar'],
+  ['label on a hovered primary button', '--accent-ink', '--accent-hover'],
 ];
 const SHAPE = [
   ['accent fill on a neutral surface', '--accent', '--surface'],
   ['accent fill on surface-2 (segmented track)', '--accent', '--surface-2'],
+  ['border (fields, tappable cards) on paper', '--border', '--paper'],
+  ['border on surface', '--border', '--surface'],
+  ['wordmark ink on the login star', '--ink', '--star'],
+  ['login star on paper', '--star', '--paper'],
 ];
 
 for (const [theme, t] of [['LIGHT', found.light], ['DARK', found.dark]]) {

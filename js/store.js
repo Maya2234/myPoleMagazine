@@ -675,14 +675,20 @@ export async function summary(userId) {
   return { total: rows.length, goal: count('goal'), progress: count('progress'), achieved: count('achieved') };
 }
 
+const DIFFICULTY_SETUP_HINT = 'A move can only be saved "not rated" once supabase/difficulty-optional.sql has been run in the Supabase SQL editor; until then it is saved as Challenging.';
+const isDifficultyNotNull = (error) => Boolean(error)
+  && (error.code === '23502' || /null value in column "difficulty"/i.test(String(error.message ?? '')));
+
 /* Create (no id) or update (with id) one of my moves. */
 export async function saveMove(input) {
   requireUser();
   const name = String(input.name ?? '').trim().slice(0, 80);
   if (!name) throw new Error('Give the move a name.');
+  /* null is "not rated". Anything outside 1-5 is treated as not rated too, never as a made-up level. */
+  const rated = Math.round(Number(input.difficulty));
   const row = {
     name,
-    difficulty: Math.min(5, Math.max(1, Number(input.difficulty) || 3)),
+    difficulty: input.difficulty !== null && input.difficulty !== '' && rated >= 1 && rated <= 5 ? rated : null,
     entries: cleanList(input.entries),
     exits: cleanList(input.exits),
     combos: cleanList(input.combos),
@@ -708,9 +714,19 @@ export async function saveMove(input) {
   }
 
   // user_id is filled in by the column default (auth.uid()), so it can't be spoofed.
-  const saved = input.id
-    ? must(await supabase.from('moves').update(row).eq('id', input.id).select().maybeSingle())
-    : must(await supabase.from('moves').insert(row).select().single());
+  const write = () => (input.id
+    ? supabase.from('moves').update(row).eq('id', input.id).select().maybeSingle()
+    : supabase.from('moves').insert(row).select().single());
+  let result = await write();
+  /* Until supabase/difficulty-optional.sql is run, moves.difficulty is NOT NULL and a move with no
+   * rating is refused (Postgres 23502). Rather than lose the move, save it the way the app always did:
+   * a new move gets the old default of 3, and an edit keeps whatever rating it already had. */
+  if (row.difficulty === null && isDifficultyNotNull(result.error)) {
+    console.info(DIFFICULTY_SETUP_HINT);
+    if (input.id) delete row.difficulty; else row.difficulty = 3;
+    result = await write();
+  }
+  const saved = must(result);
   if (!saved) throw new Error('You can only edit your own moves.');
 
   /* Bring this move's collection links in line with the form: remove the collections it left, add the

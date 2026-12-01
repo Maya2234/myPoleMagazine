@@ -1,0 +1,29 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "mypolemagazine",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "--yes",
+        "serve",
+        "-l",
+        "8123"
+      ],
+      "port": 8123,
+      "autoPort": false
+    },
+    {
+      "name": "mypolemagazine-signedout",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "--yes",
+        "serve",
+        "-l",
+        "8124"
+      ],
+      "port": 8124,
+      "autoPort": false
+    }
+  ]
+}

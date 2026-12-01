@@ -7,7 +7,7 @@
   <meta name="description" content="Log your pole moves, track your progress and standarized trick naming across the community.">
   <meta name="theme-color" id="theme-color" content="#ffffff">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="icon" href="assets/figma/heel-icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <!-- Light, dark, or this device's own setting, applied before the first paint so a dancer who chose
        dark never sees a white flash. The choice is a device preference, not account data; the key is
@@ -51,8 +51,16 @@
 
   <header class="topbar">
     <div class="topbar-inner">
-      <a class="brand" href="#/"><em>my</em>PoleMagazine</a>
+      <!-- Exact Figma exports. Signed in, the bar is dark: the paper-lettered star wordmark at the
+           left, the tabs centred. Signed out (the login masthead), the bar is paper and a starless
+           wordmark cropped to the lettering shows instead (owner's choice). -->
+      <a class="brand" href="#/" aria-label="myPoleMagazine">
+        <img class="brand-mark with-star" src="assets/figma/wordmark-star-on-dark.svg" alt="" width="1633" height="325">
+        <img class="brand-mark on-paper" src="assets/figma/wordmark.svg" alt="" width="1622" height="116">
+        <img class="brand-mark on-dark" src="assets/figma/wordmark-on-dark.svg" alt="" width="1622" height="116">
+      </a>
       <nav id="nav" aria-label="Main" hidden></nav>
+      <a class="bar-help" href="#/support">Need help?</a>
     </div>
   </header>
 

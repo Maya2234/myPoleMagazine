@@ -19,6 +19,26 @@
    round the native parts are - scrollbars, the number spinner, the date picker, the default focus
    ring. Without it, a dark page keeps a white scrollbar and white input spinners. */
 
+/* IBM Plex Sans, self-hosted (SIL OFL, licence in assets/fonts/OFL.txt). No font CDN. Two weights:
+   Regular answers anything up to 500, SemiBold anything from 600 to 700, so a 650 or a 700 in the
+   rules below uses the real SemiBold rather than a faked bold. */
+@font-face {
+  font-family: "IBM Plex Sans"; font-style: normal; font-weight: 300 500; font-display: swap;
+  src: url("../assets/fonts/IBMPlexSans-Regular.woff2") format("woff2");
+}
+@font-face {
+  font-family: "IBM Plex Sans"; font-style: italic; font-weight: 300 500; font-display: swap;
+  src: url("../assets/fonts/IBMPlexSans-Italic.woff2") format("woff2");
+}
+@font-face {
+  font-family: "IBM Plex Sans"; font-style: normal; font-weight: 600 700; font-display: swap;
+  src: url("../assets/fonts/IBMPlexSans-SemiBold.woff2") format("woff2");
+}
+@font-face {
+  font-family: "IBM Plex Sans"; font-style: italic; font-weight: 600 700; font-display: swap;
+  src: url("../assets/fonts/IBMPlexSans-SemiBoldItalic.woff2") format("woff2");
+}
+
 :root {
   color-scheme: light dark;
 
@@ -28,31 +48,31 @@
      --accent-strong, and anything that is a shape - a button, an active pill, a meter, a border, an
      outline - takes --accent. Please do not undo this: it is what makes one hot pink feel like a
      palette instead of a highlighter. */
-  --paper: #f7f6f8;          /* the page: a whisper of tint, never a bare white */
+  --paper: #fdfcfb;          /* the page: mood-board paper, a whisper of warmth, never a bare white */
   --surface: #ffffff;        /* cards, panels, fields */
   --surface-2: #f0eff3;      /* fills that sit on a surface: tracks, chips, quiet chips */
-  --ink: #2c2a33;            /* text. Softened off black on purpose: #0a0a0b on near-white is 19:1, and
-                                that much glare is what made the first pass read harsh. This is
-                                ~14:1 - still crisp - with a violet cast that sits with the pink,
-                                and the greys around it now read as greys. */
-  --muted: #6b6773;          /* second-rank text, labels, captions */
+  --ink: #0f0e1a;            /* text: the mood board's ink (owner decision after run 1) */
+  --muted: #686480;          /* second-rank text, labels, captions */
   --line: #e9e7ee;           /* every hairline */
-  --accent: #ff2d85;         /* hot pink as a FILL: buttons, active pills, meters, borders */
-  --accent-ink: #1c1b20;     /* the label that sits on --accent */
-  --accent-soft: #ffe6f0;    /* the faintest pink: selected rows, quiet chips */
-  --accent-strong: #a8004a;  /* hot pink as INK: deep enough to read on white (~7:1) where the fill
+  --accent: #ec0e88;         /* hot pink as a FILL: buttons, active pills, meters, borders */
+  --accent-ink: #0f0e1a;     /* the label that sits on --accent (board ink: 4.54:1 on the magenta) */
+  --accent-soft: #f8ddf6;    /* the faintest pink (board lilac, one step lighter): selected rows */
+  --accent-strong: #c2096f;  /* hot pink as INK: deep enough to read on white (~7:1) where the fill
                                 pink manages only ~4:1. It is also what draws the BORDER of a selected
                                 row: a pink edge on a pink fill has to be this deep pink, because
                                 --accent on --accent-soft is only 2.99:1 and the edge stops reading as
                                 an edge. So the rule is by background, not by element: on a neutral
                                 surface a shape takes --accent, on a pink one it takes --accent-strong. */
-  --accent-hover: #ff5c9f;   /* what a pink button lightens to under the pointer: lighter, because its
+  --accent-hover: #f0409f;   /* what a pink button lightens to under the pointer: lighter, because its
                                 label is dark, so brightening raises the contrast rather than eating
                                 into it */
-  --bar: #1c1b20;            /* the header and the phone tab bar: charcoal, not a black slab, so the top
-                                of the page is not the hardest edge on it */
+  --bar: #0f0e1a;            /* the header and the phone tab bar: the same board ink as the text */
   --bar-ink: #f7f6f8;
-  --focus: #ff2d85;
+  --bar-accent: #f0409f;     /* "Pole" in the header wordmark: readable pink on the bar */
+  --border: #8e86a0;         /* outlines of fields, secondary buttons and TAPPABLE cards (3:1) */
+  --field: #d3f0fe;          /* ice: the fill of every text field */
+  --star: #ec0e88;           /* the star behind the login wordmark */
+  --focus: #ec0e88;
   --danger: #c3284d;
   --danger-ink: #fff4f8;     /* the label that sits ON a danger fill - the error toast, a danger
                                 button under the pointer. Like --accent-ink, it is a separate token
@@ -63,21 +83,27 @@
      deep plum - so "how far along" and "how hard" are told the same way, and the top of the ramp is
      a colour rather than a black slab. */
   --goal-bg: #f0eff3;     --goal-fg: #55515e;
-  --progress-bg: #ffe6f0; --progress-fg: #a8004a;
-  --achieved-bg: #33101f; --achieved-fg: #ffc9de;
+  --progress-bg: #f8ddf6; --progress-fg: #c2096f;
+  --achieved-bg: #0f0e1a; --achieved-fg: #f8ddf6;
   --lvl1-bg: #f0eff3;     --lvl1-fg: #55515e;
-  --lvl2-bg: #ffe6f0;     --lvl2-fg: #a8004a;
-  --lvl3-bg: #33101f;     --lvl3-fg: #ffc9de;
-  --lvl1-fill: #c8c5d0;   --lvl2-fill: #ff2d85;   --lvl3-fill: #33101f;
+  --lvl2-bg: #f8ddf6;     --lvl2-fg: #c2096f;
+  --lvl3-bg: #0f0e1a;     --lvl3-fg: #f8ddf6;
+  --lvl1-fill: #c8c5d0;   --lvl2-fill: #ec0e88;   --lvl3-fill: #0f0e1a;
 
-  --radius: 16px;
-  --radius-sm: 10px;
+  --radius: 12px;
+  --radius-sm: 8px;
+  --radius-field: 6px;
+  --radius-pill: 999px;
   --shadow-float: 0 18px 48px rgb(17 16 22 / 18%), 0 2px 6px rgb(17 16 22 / 8%);
   /* Every avatar on every screen is sized from this one number, and the circle and its inset
    * multiply together, so the shoe keeps the same share of the circle at any scale. */
   --avatar-scale: 1.25;
-  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Times New Roman", serif;
-  --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+  /* One family everywhere: IBM Plex Sans, self-hosted (assets/fonts, SIL OFL). Titles are its
+     SemiBold; the serif is gone (owner decision after run 1). --serif and --display stay as names so
+     older rules keep working, but they point at the same stack. */
+  --sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+  --serif: var(--sans);
+  --display: var(--sans);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -93,52 +119,60 @@
     --ink: #ececec;
     --muted: #a8a8a8;
     --line: #3a3a3a;
-    --accent: #ff5c99;
+    --accent: #f0409f;
     --accent-ink: #121212;
     --accent-soft: #3d2230;
     --accent-strong: #ff9cc4;
-    --accent-hover: #ff7aac;
+    --accent-hover: #f466b3;
     --bar: #1a1a1a;
     --bar-ink: #ececec;
-    --focus: #ff5c99;
+    --bar-accent: #f0409f;
+    --border: #7a7a7a;
+    --field: #242424;
+    --star: #c2096f;
+    --focus: #f0409f;
     --danger: #ff7a8f;
     --danger-ink: #1a1214;
     --goal-bg: #2c2c2c;     --goal-fg: #d0d0d0;
     --progress-bg: #3d2230; --progress-fg: #ff9cc4;
-    --achieved-bg: #ff5c99; --achieved-fg: #121212;
+    --achieved-bg: #f0409f; --achieved-fg: #121212;
     --lvl1-bg: #2c2c2c;     --lvl1-fg: #d0d0d0;
     --lvl2-bg: #3d2230;     --lvl2-fg: #ff9cc4;
-    --lvl3-bg: #ff5c99;     --lvl3-fg: #121212;
-    --lvl1-fill: #5c5c5c;   --lvl2-fill: #ff5c99;   --lvl3-fill: #ff9cc4;
+    --lvl3-bg: #f0409f;     --lvl3-fg: #121212;
+    --lvl1-fill: #5c5c5c;   --lvl2-fill: #f0409f;   --lvl3-fill: #ff9cc4;
   }
 }
 
 /* An explicit choice. Must stay identical to the tokens above - see the comment at the top. */
 html[data-theme="light"] {
   color-scheme: light;
-  --paper: #f7f6f8;
+  --paper: #fdfcfb;
   --surface: #ffffff;
   --surface-2: #f0eff3;
-  --ink: #2c2a33;
-  --muted: #6b6773;
+  --ink: #0f0e1a;
+  --muted: #686480;
   --line: #e9e7ee;
-  --accent: #ff2d85;
-  --accent-ink: #1c1b20;
-  --accent-soft: #ffe6f0;
-  --accent-strong: #a8004a;
-  --accent-hover: #ff5c9f;
-  --bar: #1c1b20;
+  --accent: #ec0e88;
+  --accent-ink: #0f0e1a;
+  --accent-soft: #f8ddf6;
+  --accent-strong: #c2096f;
+  --accent-hover: #f0409f;
+  --bar: #0f0e1a;
   --bar-ink: #f7f6f8;
-  --focus: #ff2d85;
+  --bar-accent: #f0409f;
+  --border: #8e86a0;
+  --field: #d3f0fe;
+  --star: #ec0e88;
+  --focus: #ec0e88;
   --danger: #c3284d;
   --danger-ink: #fff4f8;
   --goal-bg: #f0eff3;     --goal-fg: #55515e;
-  --progress-bg: #ffe6f0; --progress-fg: #a8004a;
-  --achieved-bg: #33101f; --achieved-fg: #ffc9de;
+  --progress-bg: #f8ddf6; --progress-fg: #c2096f;
+  --achieved-bg: #0f0e1a; --achieved-fg: #f8ddf6;
   --lvl1-bg: #f0eff3;     --lvl1-fg: #55515e;
-  --lvl2-bg: #ffe6f0;     --lvl2-fg: #a8004a;
-  --lvl3-bg: #33101f;     --lvl3-fg: #ffc9de;
-  --lvl1-fill: #c8c5d0;   --lvl2-fill: #ff2d85;   --lvl3-fill: #33101f;
+  --lvl2-bg: #f8ddf6;     --lvl2-fg: #c2096f;
+  --lvl3-bg: #0f0e1a;     --lvl3-fg: #f8ddf6;
+  --lvl1-fill: #c8c5d0;   --lvl2-fill: #ec0e88;   --lvl3-fill: #0f0e1a;
 }
 
 html[data-theme="dark"] {
@@ -150,23 +184,27 @@ html[data-theme="dark"] {
   --ink: #ececec;
   --muted: #a8a8a8;
   --line: #3a3a3a;
-  --accent: #ff5c99;
+  --accent: #f0409f;
   --accent-ink: #121212;
   --accent-soft: #3d2230;
   --accent-strong: #ff9cc4;
-  --accent-hover: #ff7aac;
+  --accent-hover: #f466b3;
   --bar: #1a1a1a;
   --bar-ink: #ececec;
-  --focus: #ff5c99;
+  --bar-accent: #f0409f;
+  --border: #7a7a7a;
+  --field: #242424;
+  --star: #c2096f;
+  --focus: #f0409f;
   --danger: #ff7a8f;
   --danger-ink: #1a1214;
   --goal-bg: #2c2c2c;     --goal-fg: #d0d0d0;
   --progress-bg: #3d2230; --progress-fg: #ff9cc4;
-  --achieved-bg: #ff5c99; --achieved-fg: #121212;
+  --achieved-bg: #f0409f; --achieved-fg: #121212;
   --lvl1-bg: #2c2c2c;     --lvl1-fg: #d0d0d0;
   --lvl2-bg: #3d2230;     --lvl2-fg: #ff9cc4;
-  --lvl3-bg: #ff5c99;     --lvl3-fg: #121212;
-  --lvl1-fill: #5c5c5c;   --lvl2-fill: #ff5c99;   --lvl3-fill: #ff9cc4;
+  --lvl3-bg: #f0409f;     --lvl3-fg: #121212;
+  --lvl1-fill: #5c5c5c;   --lvl2-fill: #f0409f;   --lvl3-fill: #ff9cc4;
 }
 
 /* ---------- base ---------- */
@@ -196,14 +234,62 @@ main:focus { outline: none; }
   padding-top: env(safe-area-inset-top);
 }
 .topbar-inner {
-  max-width: 820px; margin: 0 auto; padding: 10px 20px;
+  max-width: 820px; margin: 0 auto; padding: 6px 20px; min-height: 56px;
   display: flex; align-items: center; justify-content: space-between; gap: 16px;
 }
-.brand {
-  color: var(--bar-ink); text-decoration: none;
-  font: 700 1.3rem/1 var(--serif); letter-spacing: -.02em;
+/* Wide screens, signed in: the wordmark at the left and the tabs centred in the bar, with an empty
+ * column on the right the same width as the left one so the centre is the bar's true centre. */
+@media (min-width: 701px) {
+  body:not(.signed-out) .topbar-inner { display: grid; grid-template-columns: 1fr auto 1fr; max-width: 1200px; }
+  body:not(.signed-out) .brand { justify-self: start; }
+  #nav { justify-self: center; }
 }
-.brand em { font-weight: 400; color: var(--accent); }
+@media (max-width: 700px) {
+  .topbar-inner { padding: 4px 16px; min-height: 52px; }
+}
+/* Signed out, the bar is the Login v2 masthead: paper, a 1 px ink rule, the small star wordmark and
+ * "Need help?". Below 960 px the login page drops it: the big wordmark is the header there. */
+body.signed-out .topbar { background: var(--paper); color: var(--ink); border-bottom: 1px solid var(--ink); }
+body.signed-out .topbar-inner { max-width: 1200px; }
+.bar-help { display: none; }
+body.signed-out .bar-help {
+  display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px;
+  color: var(--accent-strong); font-weight: 600; font-size: .95rem;
+}
+@media (max-width: 959px) { body.on-auth .topbar { display: none; } }
+/* Desktop login: the masthead runs the full width with slim margins (owner's choice), not the
+ * centred 1200 px column. 48 + 1 px rule = 49 px tall; .auth-canvas's min-height counts on that. */
+@media (min-width: 960px) {
+  body.on-auth .topbar-inner { max-width: none; padding: 2px 24px; min-height: 48px; }
+}
+@media (max-width: 700px) { body.signed-out .bar-help { display: none; } }
+/* The brand is the exported Figma wordmark alone (the owner took the heel logo out of the bar; it
+ * stays the favicon). Signed in, the bar is dark in both themes: the paper-lettered star wordmark.
+ * Signed out (the login masthead) the star is left out (owner's choice) and the bar is paper: the
+ * ink-lettered starless export in light mode, the paper-lettered starless one in dark mode. */
+.brand {
+  display: inline-flex; align-items: center; gap: 10px; flex: 0 0 auto;
+  min-height: 44px; color: var(--bar-ink); text-decoration: none; line-height: 0;
+}
+.brand img { display: block; width: auto; }
+.brand-mark { height: 44px; }
+.brand-mark.on-paper, .brand-mark.on-dark { display: none; }
+body.signed-out .brand-mark.with-star { display: none; }
+/* The starless exports are cropped to the lettering: 14 px is the letters' own height. */
+body.signed-out .brand-mark { height: 14px; }
+body.signed-out .brand-mark.on-paper { display: block; }
+html[data-theme="dark"] body.signed-out .brand-mark.on-dark { display: block; }
+html[data-theme="dark"] body.signed-out .brand-mark.on-paper { display: none; }
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme="light"]) body.signed-out .brand-mark.on-dark { display: block; }
+  html:not([data-theme="light"]) body.signed-out .brand-mark.on-paper { display: none; }
+}
+@media (max-width: 700px) {
+  .brand-mark { height: 40px; }
+}
+@media (max-width: 359px) {
+  .brand-mark { height: 34px; }
+}
 
 #nav { display: flex; gap: 2px; }
 
@@ -274,6 +360,8 @@ main { max-width: 820px; margin: 0 auto; padding: 24px 20px 72px; }
   #nav a[data-nav="account"] .nav-ico svg { width: 30px; height: 30px; }
   #nav a[data-nav="account"] .pill { top: 4px; left: calc(50% + 8px); right: auto; }
   #nav a[aria-current="page"] { color: var(--accent); }
+  /* The word under the icon is small text, so it takes the lighter bar pink, which reads at 4.8:1. */
+  #nav a[aria-current="page"] .nav-label { color: var(--bar-accent); }
   #nav a[aria-current="page"]::after { display: none; }
   #nav .pill {
     position: absolute; top: 2px; left: calc(50% + 6px);
@@ -289,9 +377,9 @@ main { max-width: 820px; margin: 0 auto; padding: 24px 20px 72px; }
 
 /* ---------- type & page structure ---------- */
 
-/* Page titles are in the serif, the way the app first read. */
+/* Page titles: IBM Plex Sans SemiBold (owner decision after run 1; the serif is gone). */
 h1 {
-  font: 700 clamp(2rem, 6vw, 2.7rem)/1.05 var(--serif);
+  font: 600 clamp(2rem, 6vw, 2.7rem)/1.05 var(--sans);
   letter-spacing: -.02em; margin: 0; overflow-wrap: anywhere;
 }
 h2 { font: 650 1.05rem/1.3 var(--sans); letter-spacing: -.01em; margin: 0; }
@@ -345,7 +433,7 @@ p { max-width: 68ch; }
   field-sizing: content;
   flex: 0 1 auto; width: auto; min-width: 12ch; max-width: calc(100% - 80px);
   min-height: 0; padding: 2px 8px;
-  font: 700 clamp(2rem, 6vw, 2.7rem)/1.05 var(--serif); letter-spacing: -.02em;
+  font: 600 clamp(2rem, 6vw, 2.7rem)/1.05 var(--sans); letter-spacing: -.02em;
 }
 .collection-name-edit .icon-btn.plain { width: 34px; height: 34px; }
 .collection-name-edit .icon-btn.plain svg { width: 16px; height: 16px; }
@@ -356,14 +444,14 @@ p { max-width: 68ch; }
 
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-  min-height: 44px; padding: 0 18px; border-radius: 999px;
-  border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+  min-height: 44px; padding: 0 18px; border-radius: var(--radius-pill);
+  border: 1px solid var(--border); background: var(--surface); color: var(--ink);
   font: 650 .95rem/1 var(--sans); text-decoration: none; cursor: pointer; white-space: nowrap;
   transition: background-color .15s ease, border-color .15s ease, color .15s ease, transform .1s ease;
 }
 .btn:active { transform: scale(.98); }
 .btn svg { width: 17px; height: 17px; flex: none; }
-.btn:hover { border-color: var(--muted); }
+.btn:hover { border-color: var(--ink); }
 .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 .btn.primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
 .btn.danger { color: var(--danger); border-color: var(--danger); }
@@ -374,7 +462,8 @@ p { max-width: 68ch; }
 .btn[data-follow] { min-width: 108px; }
 .btn.block { width: 100%; }
 .btn[disabled] { opacity: .45; cursor: not-allowed; }
-.btn[disabled]:hover { border-color: var(--line); }
+.btn[disabled]:hover { border-color: var(--border); }
+.btn.primary[disabled]:hover { border-color: var(--accent); background: var(--accent); }
 /* An icon-only button: the collection pencil, beside the move count in a page head. */
 .icon-btn, .icon-btn-hover, .icon-btn-in-moves {
   display: inline-flex; align-items: center; justify-content: center;
@@ -769,10 +858,15 @@ a.card:hover { border-color: var(--accent); }
 
 
 input[type="text"], input[type="search"], input[type="password"], input[type="email"], input[type="number"], input[type="date"], select, textarea {
-  width: 100%; min-height: 44px; padding: 10px 14px; border-radius: var(--radius-sm);
-  border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+  width: 100%; min-height: 48px; padding: 12px 14px; border-radius: var(--radius-field);
+  border: 1px solid var(--border); background-color: var(--field); color: var(--ink);
   font: inherit;
 }
+input[aria-invalid="true"], textarea[aria-invalid="true"] { border-color: var(--danger); }
+input:disabled, select:disabled, textarea:disabled { opacity: .55; cursor: not-allowed; }
+/* An inline message under a field or a form: the error sits next to its cause, not in a toast. */
+.field-error, .form-error { margin: 6px 0 0; color: var(--danger); font-size: .9rem; font-weight: 600; }
+.field-error[hidden], .form-error[hidden] { display: none; }
 /* A ring on :focus rather than :focus-visible: a field you are typing in should show where the
    caret is, whether you got there by tab or by tap. */
 input:focus, select:focus, textarea:focus {
@@ -813,7 +907,7 @@ select:hover { border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
   select:not(.status-pick select) option:checked { background: var(--accent-soft); color: var(--accent-strong); font-weight: 600; }
   select:not(.status-pick select) option::checkmark { display: none; }
 }
-input::placeholder, textarea::placeholder { color: var(--muted); opacity: .75; }
+input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
 input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); }
 
 .inline-form { display: flex; gap: 8px; margin-bottom: 16px; }
@@ -974,10 +1068,111 @@ input.hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 
 }
 .set-card .btn { min-width: 0; }
 
-.auth { max-width: 440px; margin: 4vh auto 0; }
-.brand-lg { font-size: clamp(2.4rem, 9vw, 3.4rem); }
-.brand-lg em { font-weight: 400; color: var(--accent); }
-.auth .seg { margin-bottom: 18px; }
+/* ---------- login (Login v2, "one canvas") ---------- */
+/* Every graphic here is an exact Figma export (assets/figma). Phone first: paper, the flourish off the
+ * top-right corner, the star wordmark, the form, the links, then the dancer on her floor line. From
+ * 960 px: the Login v2 frame - masthead (the signed-out .topbar), an illustration column with the
+ * flourish, a pole and the dancer on a full-width floor line, and the form column to its right. */
+body.on-auth main { max-width: none; padding: 0; }
+.auth-canvas {
+  position: relative; overflow: hidden; overflow: clip;
+  padding: calc(40px + env(safe-area-inset-top)) 20px 72px;   /* 72 px of paper under the floor line */
+}
+/* The export (709 wide) and its short trail (150: the strands curl back and fade) side by side, 859
+ * in all; the export keeps the size and place it had alone (260 px, 96 px off the right edge). */
+.auth-flourish {
+  position: absolute; z-index: 0; top: -28px; right: -151px;
+  display: flex; width: 315px; opacity: .6; pointer-events: none;
+}
+.auth-flourish img { display: block; height: auto; }
+.auth-flourish img:first-child { width: 82.54%; }
+.auth-flourish img:last-child { width: 17.46%; }
+.auth-art { display: none; }
+.auth { position: relative; z-index: 1; max-width: 420px; margin: 0 auto; }
+.brand-lg { margin: 0 0 28px; line-height: 0; }
+.brand-lg img { display: block; margin: 0 auto; }
+.wordmark { width: 100%; max-width: 320px; height: auto; }
+.tagline {
+  display: block; margin: 2px 0 0; text-align: center; max-width: none;
+  font: italic 600 1rem/1.3 var(--sans); color: var(--ink);
+}
+.brand-lg .on-dark { display: none; }
+html[data-theme="dark"] .brand-lg .on-paper { display: none; }
+html[data-theme="dark"] .brand-lg .on-dark { display: block; }
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme="light"]) .brand-lg .on-paper { display: none; }
+  html:not([data-theme="light"]) .brand-lg .on-dark { display: block; }
+}
+.auth .lede { text-align: center; }
+.auth-form { margin-top: 0; }
+.auth-form .field { margin-bottom: 16px; }
+.auth-form .field > .label, .auth-form .field > span { font-weight: 600; font-size: .9rem; }
+.auth-form input { min-height: 48px; }
+.pw-wrap { position: relative; }
+.pw-wrap input { padding-right: 48px; }
+.pw-toggle {
+  position: absolute; top: 50%; right: 2px; transform: translateY(-50%);
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 44px; height: 44px; padding: 0; border: 0; background: none; border-radius: var(--radius-sm);
+  color: var(--muted); cursor: pointer;
+}
+.pw-toggle:hover, .pw-toggle[aria-pressed="true"] { color: var(--ink); }
+.pw-toggle svg { display: block; }
+.auth-forgot { display: flex; justify-content: flex-end; margin: -10px 0 8px; }
+.auth-forgot a {
+  display: inline-flex; align-items: center; min-height: 44px; color: var(--accent-strong); font-size: .9rem;
+}
+/* Phone: "Need help?" is a small grey ? in a snug circle at the top right - an invisible tap
+ * target (32 px, owner's choice: tight) around a 20 px ring. From 960 px the masthead says it in words instead, so this goes. */
+.auth-help-btn {
+  position: absolute; z-index: 2; top: calc(4px + env(safe-area-inset-top)); right: 4px;
+  display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px;
+  border-radius: 50%; color: var(--muted); text-decoration: none;
+}
+.auth-help-btn span {
+  display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px;
+  border: 1.25px solid currentColor; border-radius: 50%; font: 600 .75rem/1 var(--sans);
+}
+.auth-help-btn:hover span { background: var(--muted); color: var(--paper); }
+.auth-submit { min-height: 48px; font-weight: 600; font-size: 1rem; }
+.auth-switch { margin: 16px 0 0; text-align: center; font-size: .95rem; color: var(--muted); max-width: none; }
+.link-btn {
+  min-height: 44px; padding: 0 4px; border: 0; background: none; cursor: pointer;
+  color: var(--accent-strong); font: 600 .95rem var(--sans); text-decoration: underline; text-underline-offset: 2px;
+}
+/* The dancer export runs on below her floor; the crop shows it down to the floor (779 of 985 px). */
+.auth-dancer-crop { aspect-ratio: 2000 / 779; overflow: hidden; line-height: 0; }
+.auth-dancer-crop img { display: block; width: 100%; height: auto; }
+.auth-floor { width: 100%; max-width: 420px; margin: 24px auto 0; border-bottom: 1px solid var(--ink); }
+/* The export is ink on transparent: on the dark page it is turned to light ink, like the text. */
+html[data-theme="dark"] .auth-dancer-crop img { filter: invert(1); }
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme="light"]) .auth-dancer-crop img { filter: invert(1); }
+}
+/* From 960 px the masthead holds "Need help?", so the ? button goes. */
+@media (min-width: 960px) {
+  .auth-help-btn, .auth-floor { display: none; }
+  /* Two equal halves, so the margins match: the dancer centred in the left half, the form centred in
+   * the right. Under the floor line, a band of paper (main's bottom padding) so she isn't sitting on
+   * the bottom edge of the window. */
+  body.on-auth main { padding-bottom: 88px; }
+  .auth-canvas {
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 0;
+    min-height: calc(100vh - 49px - 88px - env(safe-area-inset-top)); padding: 0;
+    border-bottom: 1px solid var(--ink);   /* the floor line, full width */
+  }
+  .auth-flourish { top: 16px; right: auto; left: 0; width: min(630px, 50.8vw); }
+  .auth-art { display: block; position: relative; z-index: 1; }
+  /* The dancer's left margin equals the form's right margin: (half - 380 px) / 2 on both outer edges. */
+  .auth-stage { position: absolute; top: 0; bottom: 0; left: max(32px, (100% - 380px) / 2); right: 0; max-width: 600px; }
+  /* The pole continues the export's own short pole (x 745-771 of 2000) up to the masthead rule. */
+  .auth-pole { position: absolute; top: 0; bottom: 0; left: 37.25%; width: 1.35%; background: var(--ink); }
+  .auth-stage .auth-dancer-crop { position: absolute; left: 0; right: 0; bottom: 0; }
+  .auth-canvas .auth { align-self: center; justify-self: center; width: min(380px, 100% - 64px); max-width: none; margin: 0; padding: 40px 0 48px; }
+  .auth-canvas .brand-lg img { margin: 0; }
+  .auth-canvas .wordmark { width: 300px; }
+  .auth-canvas .tagline { text-align: left; font-size: .94rem; }
+}
 
 /* ---------- avatars ---------- */
 
@@ -1031,7 +1226,7 @@ img.avatar-lg { padding: calc(10px * var(--avatar-scale)); }
 .profile-head { align-items: flex-start; flex-wrap: wrap; gap: 14px 18px; }
 .who > div { flex: 1 1 auto; min-width: 0; }
 .who p { margin: 0; }
-/* A profile head, streamlined: one serif name, one quiet line of counts, one quiet line about where
+/* A profile head, streamlined: one SemiBold name, one quiet line of counts, one quiet line about where
  * they train. No pills on the counts - the number in ink, the word in grey - so the name is the only
  * loud thing in the block, and every line starts on the same left edge. */
 .profile-head .who { align-items: center; gap: 24px; }
@@ -1145,10 +1340,10 @@ img.avatar-lg { padding: calc(10px * var(--avatar-scale)); }
 /* ---------- journal ----------
  * A native <dialog> docked to the right edge, so Escape and the focus trap come from the browser, and
  * a floating notepad button that opens it. Where the button sits in pixels is decided in js/app.js
- * (which reads back where it was last dropped); how it looks is here.
+ * (between the header and the phone's tab bar, snapped to a side edge); how it looks is here.
  *
  * touch-action: none is what makes a drag the button's rather than the page's scroll. The price is
- * that a swipe starting on the button scrolls nothing, which is why it is a 52px disc in a corner. */
+ * that a swipe starting on the button scrolls nothing, which is why it is a 52px disc at an edge. */
 .journal-fab {
   position: fixed; z-index: 12;
   display: inline-flex; align-items: center; justify-content: center;
@@ -1161,10 +1356,29 @@ img.avatar-lg { padding: calc(10px * var(--avatar-scale)); }
 }
 .journal-fab[hidden] { display: none; }
 .journal-fab:hover { transform: translateY(-1px); box-shadow: 0 10px 22px rgb(0 0 0 / 34%); }
-/* While it is being moved: no transition, so it tracks the finger instead of lagging behind it, and a
- * cursor that says the drag is the point. */
 .journal-fab.dragging { cursor: grabbing; transform: scale(1.05); transition: none; }
 @media (prefers-reduced-motion: reduce) { .journal-fab { transition: none; } }
+/* Never over another control: gone on a form (it would sit on Save) and while any dialog or sheet is
+ * open, and every page ends with room for it, so the last controls scroll clear above it. */
+body.on-form .journal-fab,
+body:has(dialog[open]) .journal-fab { display: none; }
+body.has-journal:not(.on-form) main { padding-bottom: 104px; }
+@media (max-width: 700px) {
+  body.has-journal:not(.on-form) main { padding-bottom: calc(160px + env(safe-area-inset-bottom)); }
+}
+/* A visible name on a pointer screen: "Journal" beside the disc on hover or keyboard focus, on the
+ * side away from the edge it is snapped to. */
+@media (hover: hover) and (min-width: 701px) {
+  .journal-fab::after {
+    content: attr(data-tip); position: absolute; top: 50%; right: calc(100% + 8px); transform: translateY(-50%);
+    padding: 6px 10px; border-radius: var(--radius-sm); background: var(--bar); color: var(--bar-ink);
+    font: 600 .85rem/1 var(--sans); white-space: nowrap; pointer-events: none; opacity: 0;
+    transition: opacity .12s ease;
+  }
+  .journal-fab.on-left::after { right: auto; left: calc(100% + 8px); }
+  .journal-fab:hover::after, .journal-fab:focus-visible::after { opacity: 1; }
+  .journal-fab.dragging::after { opacity: 0; }
+}
 /* ---------- a dialogue ----------
    The browser owns the backdrop, the Escape key and the focus trap; this is only the box. Used by
    the add-a-trick form, which asks three questions that belong together. */
@@ -1203,9 +1417,15 @@ img.avatar-lg { padding: calc(10px * var(--avatar-scale)); }
 .seg-2col label { display: flex; }
 .seg-2col label span { flex: 1; justify-content: center; text-align: center; }
 
-/* The profile editor's two sheets: details behind the pencil, the picture behind "Change avatar". Each
- * is a dialogue with its own Save. */
-#avatar-dialog .avatar-picker { margin: 12px 0 0; }
+/* The profile editor's two sheets: details behind the pencil (with its own Save), the picture behind
+ * "Change avatar". The avatar sheet has no Save: picking an option saves it. Every option sits in one
+ * row; each circle shrinks evenly to fit the sheet's width, up to its normal size. */
+#avatar-dialog .avatar-picker { margin: 12px 0 0; flex-wrap: nowrap; gap: 6px; }
+#avatar-dialog .avatar-opt { flex: 1 1 0; min-width: 0; max-width: 72px; padding: 2px; }
+#avatar-dialog .avatar-opt .avatar { width: 100%; height: auto; aspect-ratio: 1; }
+#avatar-dialog .avatar-opt img.avatar { padding: 12%; }
+#avatar-dialog .avatar-opt .avatar-letter { font-size: clamp(.9rem, 4.5vw, 1.35rem); }
+#avatar-dialog .avatar-upload-disc svg { width: 50%; height: 50%; }
 
 /* The "Add new goal" panel: the two ways in as tabs across the top - one of my moves, a trick from
  * the dictionary - and the chosen one's options underneath. A column down the left made the box as
@@ -1287,11 +1507,19 @@ img.avatar-lg { padding: calc(10px * var(--avatar-scale)); }
 
 .avatar-picker { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0 0; }
 .avatar-opt {
+  position: relative;
   padding: 3px; border: 2px solid transparent; border-radius: 50%;
   background: none; cursor: pointer; line-height: 0;
 }
 .avatar-opt:hover { border-color: var(--line); }
-.avatar-opt[aria-pressed="true"] { border-color: var(--accent); }
+/* The chosen avatar gets no ring: a small magenta asterisk (the owner's chunky six-arm shape,
+ * assets/figma/asterisk.svg used as a mask) sits off its top right corner instead. */
+.avatar-opt[aria-pressed="true"]::after {
+  content: ""; position: absolute; top: -5px; right: -5px; width: 16px; height: 16px;
+  background: var(--accent); pointer-events: none;
+  -webkit-mask: url("../assets/figma/asterisk.svg") center / contain no-repeat;
+  mask: url("../assets/figma/asterisk.svg") center / contain no-repeat;
+}
 /* Upload a photo is one more circle in the row, the same size as the avatars, with a camera in it. */
 .avatar-upload-disc {
   display: inline-flex; align-items: center; justify-content: center;
@@ -1717,7 +1945,7 @@ img.avatar-lg { padding: calc(10px * var(--avatar-scale)); }
   position: absolute; left: 14px; color: var(--muted); pointer-events: none;
 }
 .search-box input[type="search"] {
-  padding-left: 42px; padding-right: 44px; border-radius: 999px; background: var(--surface);
+  padding-left: 42px; padding-right: 48px; border-radius: var(--radius-pill); background-color: var(--field);
   -webkit-appearance: none; appearance: none;
 }
 .search-box input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; display: none; }
@@ -1726,6 +1954,8 @@ img.avatar-lg { padding: calc(10px * var(--avatar-scale)); }
   width: 32px; height: 32px; padding: 0; border: 0; border-radius: 999px;
   background: var(--surface-2); color: var(--muted); cursor: pointer;
 }
+/* 32 px to see, 44 px to hit. */
+.search-clear::before { content: ""; position: absolute; inset: -6px; }
 .search-clear svg { width: 14px; height: 14px; }
 .search-clear:hover { color: var(--ink); }
 
@@ -1757,6 +1987,27 @@ img.avatar-lg { padding: calc(10px * var(--avatar-scale)); }
 .move-row-chev { flex: none; display: inline-flex; color: var(--muted); }
 .move-row-chev svg { width: 16px; height: 16px; }
 
+/* My moves: each move is its own outlined card (mood board 06). The outline is --border, because a
+ * card you can tap has to read as a control; a card that only groups things keeps the hairline. */
+.move-list { display: grid; gap: 8px; padding-bottom: 24px; }
+.move-list .move-row {
+  padding: 12px 12px 12px 16px; border: 1px solid var(--border); border-radius: var(--radius);
+  background: var(--surface); transition: border-color .12s ease, transform .1s ease;
+}
+.move-list .move-row + .move-row { border-top: 1px solid var(--border); }
+.move-list .move-row:hover { background: var(--surface); border-color: var(--ink); }
+.move-list .move-row:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--radius); }
+.move-list .move-row:active { transform: scale(.99); }
+.move-list .move-row-name { display: flex; min-width: 0; }
+.move-list .move-row-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.move-list .list-empty { padding: 22px 16px; border: 1px dashed var(--border); border-radius: var(--radius); }
+.move-list .list-empty p { margin: 0 0 6px; }
+.move-list .list-empty .btn-text { min-height: 44px; }
+/* Loading placeholders: the shape of a card, no text. */
+.move-row.skeleton { min-height: 64px; border-color: var(--line); }
+.sk-line { display: block; height: 12px; width: 55%; border-radius: 6px; background: var(--surface-2); }
+.sk-line.short { width: 32%; margin-top: 8px; }
+
 
 /* ---------- collections ---------- */
 
@@ -1769,11 +2020,31 @@ img.avatar-lg { padding: calc(10px * var(--avatar-scale)); }
 .coll-tile {
   aspect-ratio: 4 / 3; display: flex; flex-direction: column; justify-content: space-between;
   padding: 14px 16px; min-width: 0;
-  border: 1px solid var(--line); border-radius: var(--radius);
+  border: 1px solid var(--border); border-radius: var(--radius);
   background: var(--surface); color: var(--ink); text-decoration: none; font: inherit; text-align: left;
   cursor: pointer; transition: border-color .15s ease;
 }
 .coll-tile:hover { border-color: var(--accent); }
+.invite-list { display: grid; gap: 8px; margin-bottom: 10px; }
+.invite-list .coll-tile { aspect-ratio: auto; }
+/* Phone: the collections are one row that scrolls sideways, so the moves are above the fold. The cut-off
+ * tile at the right edge is what says the row scrolls. */
+@media (max-width: 700px) {
+  .coll-section { margin-bottom: 20px; }
+  .coll-section .subhead { margin-top: 0; }
+  .coll-grid {
+    display: flex; gap: 8px; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain;
+    margin: 0 -20px; padding: 0 20px 4px; scroll-padding: 0 20px; scrollbar-width: none;
+  }
+  .coll-grid::-webkit-scrollbar { display: none; }
+  .coll-grid .coll-tile { flex: 0 0 136px; height: 84px; aspect-ratio: auto; padding: 10px 12px; scroll-snap-align: start; }
+  .coll-grid .coll-tile .coll-name { font-size: .95rem; }
+  .coll-grid .coll-new .coll-plus { font-size: 1.4rem; }
+}
+@media (min-width: 701px) {
+  .coll-grid { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); }
+  .coll-grid .coll-tile { aspect-ratio: auto; min-height: 96px; }
+}
 .coll-tile .coll-name {
   font-size: 1.02rem; font-weight: 650; line-height: 1.25; overflow-wrap: anywhere;
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
@@ -1788,8 +2059,6 @@ img.avatar-lg { padding: calc(10px * var(--avatar-scale)); }
   align-self: flex-end; font-size: .72rem; letter-spacing: .06em; text-transform: uppercase;
   color: var(--muted);
 }
-/* The floating journal button would sit on top of Save on a form, so a form hides it. */
-body.on-form .journal-fab { display: none; }
 .coll-invite {
   grid-column: 1 / -1; aspect-ratio: auto; flex-direction: row; flex-wrap: wrap; align-items: center;
   border-style: dashed; border-color: var(--accent-strong); background: var(--surface);
@@ -1989,17 +2258,26 @@ fieldset.field > legend.label + * { clear: both; }
 .tag-input {
   display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
   min-height: 48px; padding: 6px 8px;
-  border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface);
+  border: 1px solid var(--border); border-radius: var(--radius-field); background: var(--field);
   cursor: text;
 }
 .tag-input:focus-within {
   border-color: var(--accent); outline: 3px solid color-mix(in srgb, var(--accent) 28%, transparent);
 }
-.tag-input .chip { padding: 4px 4px 4px 12px; background: var(--surface-2); }
+.tag-input .chip { padding: 4px 4px 4px 12px; background: var(--surface); border: 1px solid var(--border); }
 .tag-input input.tag-text {
-  flex: 1 1 140px; width: auto; min-width: 120px; min-height: 34px; padding: 4px 6px;
+  flex: 1 1 120px; width: auto; min-width: 100px; min-height: 34px; padding: 4px 6px;
   border: 0; outline: 0; background: none;
 }
+/* The round "Add" button that appears at the end of a tag field once something is typed. */
+.tag-add {
+  flex: none; display: inline-flex; align-items: center; justify-content: center; margin-left: auto;
+  width: 44px; height: 44px; padding: 0; border: 0; border-radius: var(--radius-pill);
+  background: var(--accent); color: var(--accent-ink); cursor: pointer;
+}
+.tag-add:hover { background: var(--accent-hover); }
+.tag-add[hidden] { display: none; }
+.tag-add svg { width: 18px; height: 18px; }
 .tag-input input.tag-text:focus { outline: 0; }
 /* Suggestions still drop down as you type; the browser's own arrow for them is not drawn. */
 .tag-input input.tag-text::-webkit-calendar-picker-indicator { display: none !important; }
@@ -2061,10 +2339,29 @@ fieldset.field > legend.label + * { clear: both; }
   background: color-mix(in srgb, var(--paper) 94%, transparent);
   border-top: 1px solid var(--line);
 }
-.form-bar .btn { min-width: 112px; }
+.form-bar .btn { min-width: 128px; }
+.form-bar .btn.primary { min-height: 48px; }
 @media (max-width: 700px) {
   .form-bar { bottom: calc(62px + env(safe-area-inset-bottom)); padding-bottom: 12px; }
-  .form-bar .btn { flex: 1; }
+  .form-bar .btn { flex: 1; min-width: 0; }
+}
+/* A focused field is never left under the sticky Cancel / Add move bar (and the tab bar under it). */
+html:has(body.on-form) { scroll-padding-bottom: 150px; }
+
+/* The Add move form: one card for the move, then "optional" groups for everything else. */
+.move-form .form-subhead { margin: 18px 0 -4px; }
+.req {
+  margin-left: 4px; color: var(--accent-strong);
+  font-size: .75rem; font-weight: 700; letter-spacing: .04em;
+}
+.move-form .field-help { margin-top: 2px; }
+.move-form legend.label { align-items: center; }
+.diff-clear, .dict-line .btn-text { min-height: 44px; }
+.diff-clear { margin-left: auto; }
+.diff-clear[hidden] { display: none; }
+.save-error { margin: 4px 0 0; }
+@media (min-width: 701px) {
+  .move-form { max-width: 640px; }
 }
 
 /* ---------- media ---------- */
@@ -2394,22 +2691,13 @@ button.media-stage.is-empty:hover { border-color: var(--accent); color: var(--ac
 .logger-more-item:hover { color: var(--accent-strong); }
 
 /* ---------- the add sheet (Add to current goals / Add to collection) ----------
-   A fixed-height sheet: head, a compact two-way switch, a search, then one scrolling list of one-line
-   rows with a round + on the right, and New move as the quiet way out at the foot. */
+   A fixed-height sheet: head, one search, then one scrolling list - the dictionary's matches, a
+   separator, the dancer's own moves - of one-line rows with a round + on the right, and Add move
+   (named after what was typed) fixed at the foot, below both. */
 .goal-sheet { width: min(520px, calc(100% - 24px)); padding: 0; overflow: hidden; }
 .goal-sheet[open] { display: flex; flex-direction: column; height: min(640px, calc(100dvh - 48px)); }
 .pick-sheet { display: flex; flex-direction: column; min-height: 0; flex: 1; padding: 18px 20px 0; gap: 12px; }
 .pick-sheet .sheet-head h2 { margin: 0; font-size: 1.1rem; }
-.pick-switch {
-  display: grid; grid-template-columns: 1fr 1fr; gap: 2px; padding: 3px;
-  border-radius: 999px; background: var(--surface-2);
-}
-.pick-switch-btn {
-  min-height: 34px; border: 0; border-radius: 999px; background: none; cursor: pointer;
-  color: var(--muted); font: 600 .88rem/1 var(--sans); transition: background-color .15s ease, color .15s ease;
-}
-.pick-switch-btn:hover { color: var(--ink); }
-.pick-switch-btn[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgb(17 16 22 / 14%); }
 .pick-search { position: relative; display: block; }
 .pick-search svg { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; color: var(--muted); pointer-events: none; }
 .pick-search input { min-height: 40px; padding-left: 40px; border-radius: 999px; }
@@ -2438,3 +2726,17 @@ button.media-stage.is-empty:hover { border-color: var(--accent); color: var(--ac
   margin: 0 -20px; padding: 10px 20px 14px; border-top: 1px solid var(--line); font-size: .88rem;
 }
 .pick-foot .btn-text svg { width: 15px; height: 15px; }
+/* The two halves of the results. Each starts with a small heading and its count; the second one's
+ * heading sits on a heavier rule - the separator between the dictionary and the dancer's own moves. */
+.pick-rows { margin: 0; padding: 0; list-style: none; }
+.pick-group-head {
+  position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 8px;
+  margin: 0 -20px; padding: 10px 20px 8px; background: var(--surface); border-bottom: 1px solid var(--line);
+  color: var(--muted); font: 600 .75rem/1.2 var(--sans); letter-spacing: .06em; text-transform: uppercase;
+}
+.pick-group-head .count { font-size: .75rem; letter-spacing: 0; }
+.pick-group-moves { margin-top: 14px; }
+.pick-group-moves .pick-group-head { border-top: 2px solid var(--ink); }
+.pick-group .pick-empty { padding: 16px 0; }
+.pick-foot .pick-new { flex: 1; justify-content: center; min-height: 44px; max-width: 100%; }
+.pick-new span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

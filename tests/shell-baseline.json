@@ -1,10 +1,10 @@
 {
-  "cache": "mypolemagazine-v132",
+  "cache": "mypolemagazine-v150",
   "files": {
-    "index.html": "39be90daf8a813b2",
-    "css/style.css": "7af283f1d9c137a4",
-    "js/app.js": "d6b07570a19ed7fb",
-    "js/store.js": "462f8d84b766e379",
+    "index.html": "61ec344fd8d15896",
+    "css/style.css": "e2347f6d83fa88d9",
+    "js/app.js": "1093c4e9f36de989",
+    "js/store.js": "dc7edbf4f5ef3065",
     "js/supabase.js": "491d7b9508df6c35",
     "manifest.webmanifest": "d5ee8f6ff7022cec",
     "icons/icon.svg": "b1560b85eb4c0b57",
@@ -16,6 +16,19 @@
     "icons/avatars/pleaser-blue.jpg": "d18ee5d392ddfbab",
     "icons/avatars/pleaser-boot.jpg": "c3ea480b39d17823",
     "icons/avatars/pleaser-orange.jpg": "2e744800795702f3",
-    "icons/avatars/pleaser-pink.jpg": "109dee5ced9f0f9b"
+    "icons/avatars/pleaser-pink.jpg": "109dee5ced9f0f9b",
+    "assets/fonts/IBMPlexSans-Regular.woff2": "78efbe80177406a1",
+    "assets/fonts/IBMPlexSans-Italic.woff2": "5eeffbe5e6de923c",
+    "assets/fonts/IBMPlexSans-SemiBold.woff2": "0fe2655c3c88b0b4",
+    "assets/fonts/IBMPlexSans-SemiBoldItalic.woff2": "9967b1df279cf40d",
+    "assets/figma/heel-icon.svg": "7e1f818d20794a12",
+    "assets/figma/wordmark.svg": "7bbc300ba2b625d7",
+    "assets/figma/wordmark-on-dark.svg": "192a54bdf3e18fc0",
+    "assets/figma/wordmark-star-tagline.svg": "dc966765a89cee88",
+    "assets/figma/wordmark-star-on-dark.svg": "c1ac7f4380aa59bf",
+    "assets/figma/dancer-wordmark.png": "887ce3c5b526bc1a",
+    "assets/figma/flourish.png": "9e086c65c7182cdb",
+    "assets/figma/flourish-trail.svg": "a957dbb9e1b5068b",
+    "assets/figma/asterisk.svg": "06e29f6d827bd990"
   }
 }
