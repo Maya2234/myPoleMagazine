@@ -1,10 +1,10 @@
 {
-  "cache": "mypolemagazine-v155",
+  "cache": "mypolemagazine-v170",
   "files": {
-    "index.html": "61c5e3cda999bc2d",
-    "css/style.css": "658db38f669b0e59",
-    "js/app.js": "b4f195dc56469150",
-    "js/store.js": "14f872aa15845ca8",
+    "index.html": "c4b2f805362c8cba",
+    "css/style.css": "b8fb9c5c75b81434",
+    "js/app.js": "4be131a9f91d6199",
+    "js/store.js": "5808bf48366fc164",
     "js/supabase.js": "491d7b9508df6c35",
     "manifest.webmanifest": "d5ee8f6ff7022cec",
     "icons/icon.svg": "b1560b85eb4c0b57",

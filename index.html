@@ -51,12 +51,13 @@
 
   <header class="topbar">
     <!-- Signed in, the header is a "window" (run 3, the owner's Home frame): a lilac title strip that
-         names the page, with minimise / maximise / close boxes that are decoration only, then the star
-         wordmark, the tabs and My profile. Signed out (the login masthead) the strip is hidden, the
-         bar is paper and a starless wordmark cropped to the lettering shows instead (owner's choice). -->
-    <div class="app-strip" aria-hidden="true">
-      <span class="app-strip-title">myPoleMagazine / <span id="strip-page">Home</span></span>
-      <span class="win-boxes"><span class="win-box">&#x2212;</span><span class="win-box">&#x25A1;</span><span class="win-box">&#xD7;</span></span>
+         names the page, with minimise / maximise / close boxes (the first two are decoration; the ×
+         logs out, after asking - owner, 2026-12-01), then the star wordmark, the tabs and My profile.
+         Signed out (the login masthead) the strip is hidden, the bar is paper and a starless wordmark
+         cropped to the lettering shows instead (owner's choice). -->
+    <div class="app-strip">
+      <span class="app-strip-title" aria-hidden="true">myPoleMagazine / <span id="strip-page">Home</span></span>
+      <span class="win-boxes"><span class="win-box" aria-hidden="true">&#x2212;</span><span class="win-box" aria-hidden="true">&#x25A1;</span><button type="button" class="win-box win-logout" id="win-logout" aria-label="Log out">&#xD7;</button></span>
     </div>
     <div class="topbar-inner">
       <a class="brand" href="#/" aria-label="myPoleMagazine">
@@ -70,7 +71,12 @@
     </div>
   </header>
 
-  <main id="app" tabindex="-1"></main>
+  <!-- The shell lays out the sidebar ("Hi, …", on every page but My profile), the page, and the tool
+       bar (under the page on Home, a column on the right elsewhere). The tool bar is added after #app. -->
+  <div class="shell" id="shell">
+    <aside class="win win-tinted home-side side" id="side" aria-label="You" hidden></aside>
+    <main id="app" tabindex="-1"></main>
+  </div>
   <div id="toast" role="status" aria-live="polite"></div>
 
   <noscript><p style="padding:16px">myPoleMagazine needs JavaScript to run.</p></noscript>

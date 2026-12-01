@@ -1259,10 +1259,16 @@ export async function listEntries() {
   return visible.map(toEntry).sort(byName);
 }
 
+/* A trick's name in Title Case: the first letter of every word is made a capital ("fireman spin" →
+ * "Fireman Spin"), and nothing else is touched, so a capital typed mid-word ("McGill") stays. Runs of
+ * spaces become one. (owner, 2026-12-01) */
+export const trickName = (name) => String(name ?? '').trim().replace(/\s+/g, ' ')
+  .replace(/(^|\s)(\p{Ll})/gu, (_, gap, ch) => gap + ch.toUpperCase());
+
 /* An admin renaming a trick. The dictionary_entries_admin_update policy in admins.sql allows it. */
 export async function renameEntry(id, name) {
   requireUser();
-  const clean = String(name ?? '').trim().slice(0, 60);
+  const clean = trickName(name).slice(0, 60);
   if (!clean) throw new Error('Give the trick a name.');
   let row;
   try {
@@ -1582,7 +1588,7 @@ export async function setEntryLevel(entryId, level) {
  * entry is returned instead. Admin submissions are approved immediately; others wait for review. */
 export async function submitEntry(name) {
   requireUser();
-  const clean = String(name ?? '').trim().slice(0, 60);
+  const clean = trickName(name).slice(0, 60);
   if (!clean) throw new Error('Enter a trick name.');
 
   const findExisting = async () => {
@@ -1611,6 +1617,18 @@ export async function listPending() {
   for (const r of rows) if (r.submitted_by && r.submitter) usernames.set(r.submitted_by, r.submitter.username);
   pending = rows.length;
   return rows.map(toEntry);
+}
+
+/* An admin deletes a trick from the dictionary (owner, 2026-12-01). supabase/admins.sql already has the
+ * policy (dictionary_entries_admin_delete). Moves that were linked to it stay in their owners' lists
+ * and lose the link; its other names, level votes and the photos and videos on its page go with it. */
+export async function deleteEntry(id) {
+  if (!me?.isAdmin) throw new Error('Only an admin can delete a trick.');
+  const { data, error } = await supabase.from('dictionary_entries').delete().eq('id', id).select('id');
+  if (error) throw new Error(error.message);
+  if (!data?.length) throw new Error('That trick could not be deleted. It may already be gone, or your admin rights need supabase/admins.sql.');
+  entryIndex.clear();
+  await refreshPendingCount();
 }
 
 /* Approve publishes the entry. Reject deletes it, and moves that used it lose the link. */
@@ -2426,7 +2444,7 @@ export async function sendSupportMessage({ name, email, subject, message, websit
  * policies like the journal's. Until it has been run the table is missing, and the error carries
  * `setup: true` so the drawer can show the setup hint instead of a text box. */
 export const NOTEPAD_KINDS = ['warmup', 'conditioning'];
-export const NOTEPAD_MAX = 5000;
+export const NOTEPAD_MAX = 20000;
 export const NOTEPADS_HINT = 'Notepads are not switched on for this project yet: run supabase/notepads.sql once in the Supabase SQL editor, then reload.';
 const missingNotepads = (message) =>
   /notepads|does not exist|schema cache|could not find|permission denied/i.test(message ?? '');
@@ -2459,11 +2477,13 @@ export async function getNotepad(kind) {
 export async function saveNotepad(kind, body) {
   const user = requireUser();
   const text = String(body ?? '');
-  if (text.length > NOTEPAD_MAX) throw new Error('A notepad holds up to 5,000 characters.');
+  if (text.length > NOTEPAD_MAX) throw new Error('This notepad is full: shorten or delete a box.');
   const now = new Date().toISOString();
   const { data, error } = await supabase.from('notepads')
     .upsert({ user_id: user.id, kind: notepadKind(kind), body: text, updated_at: now }, { onConflict: 'user_id,kind' })
     .select('updated_at').single();
+  /* The 5,000-character limit of the first notepads.sql: re-running the file lifts it to 20,000. */
+  if (error && /notepads_body_len/.test(error.message ?? '')) throw new Error('This notepad is full for now: re-run supabase/notepads.sql to make room for more boxes.');
   if (error) throw notepadError(error);
   return { updatedAt: data?.updated_at ?? now };
 }

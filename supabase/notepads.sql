@@ -14,9 +14,14 @@ create table if not exists public.notepads (
   body text not null default '',
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
-  constraint notepads_body_len check (char_length(body) <= 5000),
+  constraint notepads_body_len check (char_length(body) <= 20000),
   constraint notepads_one_per_kind unique (user_id, kind)
 );
+
+/* A notepad holds several boxes (stored together in body), so the limit is 20,000 characters.
+   Re-running this file lifts the older 5,000 limit on a table made by the first version. */
+alter table public.notepads drop constraint if exists notepads_body_len;
+alter table public.notepads add constraint notepads_body_len check (char_length(body) <= 20000);
 
 /* updated_at is set on every change, whatever the client sends. */
 create or replace function public.notepads_touch()

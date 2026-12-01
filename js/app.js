@@ -245,7 +245,7 @@ const compareNames = (a, b) => a.name.localeCompare(b.name, undefined, { sensiti
 
 const backIcon = html`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
   stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>`;
-const backLink = (href, label) => html`<a class="page-back" href="${href}" aria-label="${label}" title="${label}">${backIcon}</a>`;
+const backLink = (href, label) => html`<a class="page-back" href="${href}" aria-label="${label}">${backIcon}</a>`;
 
 const joinText = (bits) => bits.flatMap((bit, i) => (i ? [' · ', bit] : [bit]));
 
@@ -254,7 +254,7 @@ const joinText = (bits) => bits.flatMap((bit, i) => (i ? [' · ', bit] : [bit]))
  * dash is just punctuation in the middle of a sentence. The city is still there for anyone who wants
  * it: it is the link's title, and the studio's own page leads with it. */
 const studioLink = (studio) =>
-  html`<a class="quiet-link" href="#/studio/${studio.id}" title="${store.studioLabel(studio)}">${studio.name}</a>`;
+  html`<a class="quiet-link" href="#/studio/${studio.id}">${studio.name}</a>`;
 
 const studioMore = (rest) => html`<span class="studio-more" tabindex="0"
   aria-label="Also trains at ${rest.map((s) => store.studioLabel(s)).join(', ')}">
@@ -290,7 +290,7 @@ function loggerRow(users) {
   const extra = users.length - shown.length;
   return html`<span class="loggers">
     <span class="sr-only">Logged by ${plural(users.length, 'dancer')}</span>
-    ${shown.map((u) => html`<a class="logger" href="#/user/${u.id}" title="${u.username}"
+    ${shown.map((u) => html`<a class="logger" href="#/user/${u.id}"
       aria-label="${u.username}">${avatarOf(u, 'avatar-xs')}</a>`)}
     ${extra ? html`<span class="logger-more" tabindex="0" aria-label="${plural(extra, 'more dancer')}">+${extra}
       <span class="logger-more-panel"><span class="logger-more-box">${users.slice(LOGGERS_SHOWN).map((u) => html`
@@ -529,6 +529,11 @@ async function route({ keepScroll = false } = {}) {
   document.body.classList.toggle('on-form', isForm(hash));
   document.body.classList.toggle('on-home', !!me && (!parts[0] || parts[0] === 'home'));
   document.body.classList.toggle('on-auth', !me && (parts[0] ?? '') === 'auth');
+  const onProfile = ownProfile || ['account', 'review'].includes(SECTION[parts[0] ?? '']);
+  renderSide(me, !!me && !onProfile);
+  /* My profile has neither the sidebar nor the tool bar (owner, 2026-12-01). */
+  toolBar().hidden = !me || onProfile;
+  document.body.classList.toggle('side-tools', !!me && !onProfile && !document.body.classList.contains('on-home'));
 
   try {
     const [view, a, b] = parts;
@@ -611,21 +616,21 @@ function viewAuth() {
     <div class="auth-canvas">
     ${loginFlourish()}
     ${loginCanvas()}
-    <a class="auth-help-btn" href="#/support" aria-label="Need help?" title="Need help?"><span aria-hidden="true">?</span></a>
+    <a class="auth-help-btn" href="#/support" aria-label="Need help?"><span aria-hidden="true">?</span></a>
     <section class="auth">
       <h1 class="brand-lg">${loginWordmark()}</h1>
       <form class="form auth-form" id="auth-form">
-        ${isLogin ? '' : html`<label class="field"><span class="label">Username</span>
+        ${isLogin ? '' : html`<label class="field"><span class="label">Username${REQ}</span>
           <input type="text" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" minlength="3" maxlength="24" required placeholder="e.g. maya.spins">
           <small>3–24 characters: letters, numbers, dots, dashes or underscores</small></label>`}
-        <label class="field"><span class="label">Email</span>
+        <label class="field"><span class="label">Email${REQ}</span>
           <input type="email" name="email" autocomplete="email" autocapitalize="none" spellcheck="false" value="${authEmail}" required placeholder="you@example.com"></label>
         <div class="field">
-          <label class="label" for="auth-password">Password</label>
+          <label class="label" for="auth-password">Password${REQ}</label>
           <div class="pw-wrap">
             <input type="password" id="auth-password" name="password" autocomplete="${isLogin ? 'current-password' : 'new-password'}" minlength="6" required
               placeholder="${isLogin ? 'Enter your password' : 'Choose a password (6+ characters)'}">
-            <button type="button" class="pw-toggle" id="pw-toggle" aria-pressed="false" aria-controls="auth-password" aria-label="Show password" title="Show password">${raw(eyeIcon)}</button>
+            <button type="button" class="pw-toggle" id="pw-toggle" aria-pressed="false" aria-controls="auth-password" aria-label="Show password">${raw(eyeIcon)}</button>
           </div>
         </div>
         ${isLogin ? html`<div class="auth-forgot"><a href="#/forgot">Forgot your password?</a></div>` : ''}
@@ -645,7 +650,6 @@ function viewAuth() {
     const btn = e.currentTarget;
     btn.innerHTML = showing ? eyeOffIcon : eyeIcon;
     btn.setAttribute('aria-label', showing ? 'Hide password' : 'Show password');
-    btn.title = btn.getAttribute('aria-label');
     btn.setAttribute('aria-pressed', String(showing));
   });
 
@@ -724,7 +728,7 @@ function viewForgot() {
         <p class="lede">Forgot the password? Enter the email address you registered with and we will
           send a link to set a new one.</p>
         <form class="form" id="forgot-form">
-          <label class="field"><span>Email</span>
+          <label class="field"><span>Email${REQ}</span>
             <input type="email" name="email" autocomplete="email" autocapitalize="none"
               spellcheck="false" required></label>
           <button class="btn primary block" type="submit">Send the link</button>
@@ -760,10 +764,10 @@ function viewReset() {
         <p class="lede">${me.username}, choose a new password. You are already logged in, so this is
           the only step.</p>
         <form class="form" id="reset-form">
-          <label class="field"><span>New password</span>
+          <label class="field"><span>New password${REQ}</span>
             <input type="password" name="password" autocomplete="new-password" minlength="6" required>
             <small>At least 6 characters.</small></label>
-          <label class="field"><span>Type it again</span>
+          <label class="field"><span>Type it again${REQ}</span>
             <input type="password" name="confirm" autocomplete="new-password" minlength="6" required></label>
           <button class="btn primary block" type="submit">Save the new password</button>
         </form>` : html`
@@ -840,14 +844,14 @@ const alreadyLast = (rows, isAlready) => [...rows].sort((a, b) => Number(isAlrea
  * whole card is the button, so a tap anywhere on it adds the move (owner, 2026-12-01). Once it is in
  * the list the row is greyed out with a quiet "Added" and does nothing. */
 const pickRow = ({ name, sub = '', alias = '', added, addAttrs, addedWord, difficulty, target }) => {
+  /* Only the name for now (owner, 2026-12-01): no difficulty, nickname or detail line under it. The
+   * search still matches nicknames; the row just does not say which one matched. */
   const text = html`<span class="pick-text">
     <span class="pick-name">${name}</span>
-    ${sub || alias ? html`<span class="pick-sub">${[alias ? `also called “${alias}”` : '', sub].filter(Boolean).join(' · ')}</span>` : ''}
-    ${difficulty !== undefined ? html`<span class="pick-sub">${meter(difficulty, { size: 'mini', name })}</span>` : ''}
   </span>`;
   return added
     ? html`<li class="pick-row is-added"><div class="pick-card" aria-disabled="true">${text}
-        <span class="pick-added">${checkIcon}<span>${addedWord}</span></span></div></li>`
+        <span class="pick-added" role="img" aria-label="${addedWord}">${checkIcon}</span></div></li>`
     : html`<li class="pick-row"><button type="button" class="pick-card" ${addAttrs}
         aria-label="${name}: ${addLabel(target)}">${text}<span class="pick-add" aria-hidden="true">${plusIcon}</span></button></li>`;
 };
@@ -860,7 +864,7 @@ function addPanelHtml(target, title) {
     <div class="pick-sheet" id="goal-add">
       <div class="sheet-head">
         <h2 id="goal-dialog-title">${title}</h2>
-        <button type="button" class="sheet-x" id="goal-add-x" aria-label="Close ${title}" title="Close">${crossIcon}</button>
+        <button type="button" class="sheet-x" id="goal-add-x" aria-label="Close ${title}">${crossIcon}</button>
       </div>
       <label class="search-box pick-search">${searchIcon}
         <input type="search" id="goal-q" placeholder="Search moves"
@@ -1213,21 +1217,38 @@ document.addEventListener('click', (e) => {
 }, true);
 
 /* A one-time tip (design plan 3.9): dismissed once, gone for good on this device. */
+/* A required field: the owner's chunky six-arm asterisk after its label (2026-12-01). The input's own
+ * `required` already tells a screen reader, so the mark is hidden from it rather than read twice. */
+const REQ = raw('<span class="req" aria-hidden="true"></span>');
 const hintKey = (key) => `mpm.hint.${key}`;
 const hintDismissed = (key) => { try { return localStorage.getItem(hintKey(key)) === '1'; } catch { return false; } };
-const hintChip = (key, text) => (hintDismissed(key) ? '' : html`<p class="hint" data-hint="${key}">
+/* Dismissed, the chip leaves an empty line of the same height behind (owner, 2026-12-01: the window
+ * must not resize when the tip goes). */
+const hintChip = (key, text, { keepSpace = true } = {}) => (hintDismissed(key)
+  ? (keepSpace ? html`<p class="hint is-gone" aria-hidden="true"></p>` : '')
+  : html`<p class="hint" data-hint="${key}" ${keepSpace ? '' : raw('data-hint-drop')}>
   <span>${text}</span>
-  <button type="button" class="hint-x" data-hint-x="${key}" aria-label="Dismiss tip" title="Dismiss tip">${crossIcon}</button>
+  <button type="button" class="hint-x" data-hint-x="${key}" aria-label="Dismiss tip">${crossIcon}</button>
 </p>`);
-function wireHints() {
-  $$('[data-hint-x]').forEach((btn) => btn.addEventListener('click', () => {
+/* Safe to call again after more chips are drawn: each × is wired once. In a drawer (data-hint-drop) the
+ * chip goes altogether; on a page it leaves its line so the window keeps its size. */
+function wireHints(root = document) {
+  $$('[data-hint-x]', root).filter((btn) => !btn.dataset.wired).forEach((btn) => { btn.dataset.wired = '1'; btn.addEventListener('click', () => {
     const chip = btn.closest('[data-hint]');
     try { localStorage.setItem(hintKey(btn.dataset.hintX), '1'); } catch { /* private mode */ }
     chip.classList.add('is-leaving');
     /* Focus moves on to the next control rather than falling to the page. */
-    const next = $('#add-goal-toggle') ?? app;
-    setTimeout(() => { chip.remove(); next.focus({ preventScroll: true }); }, 150);
-  }));
+    const drawer = chip.closest('dialog');
+    const next = drawer ?? $('#add-goal-toggle') ?? app;
+    setTimeout(() => {
+      if (chip.hasAttribute('data-hint-drop')) { chip.remove(); next.focus({ preventScroll: true }); return; }
+      chip.replaceChildren();
+      chip.removeAttribute('data-hint');
+      chip.className = 'hint is-gone';
+      chip.setAttribute('aria-hidden', 'true');
+      next.focus({ preventScroll: true });
+    }, 150);
+  }); });
 }
 
 /* Home (run 3, the owner's frame). Desktop: a lilac sidebar - the greeting, the avatar in an ice dotted
@@ -1247,8 +1268,7 @@ async function viewHome() {
   const moves = await store.listMoves(me.id);
   const inGoals = goals ? orderInGoals(moves.filter((m) => m.categoryIds.includes(goals.id)), goals.id) : [];
   const count = inGoals.length;
-  const countText = count === 1 ? 'goal to work towards' : 'goals to work towards';
-  const big = String(count).padStart(2, '0');
+  sideCount(count);   // the sidebar's "On your list" follows this page's own count
 
   const addButton = html`
     <button type="button" class="btn primary" id="add-goal-toggle" aria-haspopup="dialog">${plusIcon}<span>Add goal</span></button>`;
@@ -1257,19 +1277,6 @@ async function viewHome() {
 
   show(html`
     <div class="home">
-      <aside class="win win-tinted home-side" aria-label="You">
-        <p class="home-hi">Hi, ${me.username}</p>
-        <div class="win-inner home-avatar">${avatarOf(me, 'avatar-home')}</div>
-        <div class="home-hi-count" aria-hidden="true">${count ? html`<b>${big}</b> ${countText}` : 'Nothing on your list yet'}</div>
-        ${sticker('in-side')}
-        <div class="win-inner home-stat">
-          <p class="home-eyebrow">On your list</p>
-          ${count ? html`<p class="home-stat-line"><b class="home-stat-num">${big}</b><span>${countText}</span></p>`
-            : html`<p class="home-stat-line"><span>Nothing on your list yet</span></p>`}
-        </div>
-        <div class="in-side">${heart}</div>
-      </aside>
-
       <section class="win home-main" aria-labelledby="home-title">
         <div class="win-strip"><img class="star-strip" src="assets/figma/star-strip.svg" alt="" width="168" height="34"></div>
         <div class="win-body">
@@ -1292,7 +1299,7 @@ async function viewHome() {
               ${inGoals.map((m) => html`
                 <li class="goal-row" data-goal-card="${m.id}">
                   ${count > 1 ? html`<button type="button" class="icon-btn goal-grip" data-grip="${m.id}"
-                    title="Drag to reorder"
+
                     aria-label="Reorder ${m.name}: drag, or use the arrow keys">${gripIcon}</button>` : html`<span class="goal-grip-gap"></span>`}
                   <div class="goal-name trick-name">
                     <a href="#/move/${m.id}">${m.name}</a>
@@ -1304,7 +1311,7 @@ async function viewHome() {
                     ${meter(m.difficulty, { name: m.name, size: 'meter--stack goal-meter-sm' })}
                   </div>
                   <button type="button" class="icon-btn remove-x goal-x" data-drop="${m.id}"
-                    title="Remove from current goals"
+
                     aria-label="Remove ${m.name} from current goals">${crossIcon}</button>
                 </li>`)}
             </ol>
@@ -1442,10 +1449,10 @@ async function viewMoves() {
       ${moves.length ? html`
         <div class="search-box">
           ${searchIcon}
-          <input type="search" id="move-search" placeholder="Search moves, entries, notes…"
+          <input type="search" id="move-search" placeholder="Search moves and move components"
             aria-label="Search your moves" autocomplete="off" enterkeyhint="search" value="${moveQuery}">
           <button type="button" class="search-clear" id="move-search-clear" aria-label="Clear search"
-            title="Clear" hidden>${crossIcon}</button>
+ hidden>${crossIcon}</button>
         </div>
         <div class="move-list" id="move-list"></div>` : html`
         <div class="empty">
@@ -1588,9 +1595,9 @@ const diffPicker = (value) => {
     <span class="meter-box">${[1, 2, 3, 4, 5].map((i) =>
       html`<button type="button" class="meter-hit" data-diff="${i}"
         aria-label="${store.difficultyLabel(i)}, ${i} of 5" aria-pressed="${i === level ? 'true' : 'false'}"
-        title="${store.difficultyLabel(i)}"><span class="meter-dash${i <= level ? ' on' : ''}"></span></button>`)}</span>
+><span class="meter-dash${i <= level ? ' on' : ''}"></span></button>`)}</span>
     <span class="meter-word${level ? '' : ' is-unrated'}">${levelWord(level)}</span>
-    ${level ? html`<button type="button" class="btn-text" data-diff="0">Clear</button>` : ''}
+    ${level ? html`<button type="button" class="meter-x" data-diff="0" aria-label="Clear how hard it is">${crossIcon}</button>` : ''}
   </span>`;
 };
 
@@ -1642,7 +1649,7 @@ async function viewMove(id) {
   /* An empty attribute: Add for the owner, which opens that field's overlay, and a quiet dash for
    * anybody else, who has nothing to add to somebody else's move. */
   const emptyValue = (field, label) => (mine
-    ? html`<button type="button" class="attr-add" data-edit-field="${field}" aria-label="Add ${label}">${plusIcon}<span>Add</span></button>`
+    ? html`<button type="button" class="attr-add" data-edit-field="${field}" aria-label="Add ${label}">${plusIcon}</button>`
     : html`<span class="attr-none">—</span>`);
   const chipsOf = (items) => html`<div class="chips">${items.map((t) => partChip({ text: t, count: 1 }))}</div>`;
   const inCollections = move.categoryIds.filter((cid) => names.has(cid));
@@ -1659,11 +1666,11 @@ async function viewMove(id) {
   const statusHidden = mine && hiddenOnMove(STATUS_HIDDEN_KEY, move.id);
   if (statusHidden) {
     attrs.unshift({ field: 'status', label: 'Status',
-      value: html`<button type="button" class="attr-add" id="status-show" aria-label="Show the status bar">${plusIcon}<span>Add</span></button>` });
+      value: html`<button type="button" class="attr-add" id="status-show" aria-label="Show the status bar">${plusIcon}</button>` });
   }
   if (placeholderHidden) {
     attrs.push({ field: 'media', label: 'Photos & videos',
-      value: html`<button type="button" class="attr-add" id="media-add" aria-label="Add photos or videos">${plusIcon}<span>Add</span></button>` });
+      value: html`<button type="button" class="attr-add" id="media-add" aria-label="Add photos or videos">${plusIcon}</button>` });
   }
 
   /* The frame keeps one shape whatever is in it: empty, one photo, or a run of clips with the rest as
@@ -1684,16 +1691,16 @@ async function viewMove(id) {
             aria-label="Remove this ${m.kind}">${crossIcon}</button>` : ''}
         </span>`)}
         ${mine ? html`<button type="button" class="media-thumb media-thumb-add" id="media-add"
-          aria-label="Add photos or videos" title="Add photos or videos">${plusIcon}</button>` : ''}
+          aria-label="Add photos or videos">${plusIcon}</button>` : ''}
       </div>` : ''}`
       : placeholderHidden ? ''
       : mine ? html`
         <div class="media-empty-wrap">
-          <button type="button" class="media-stage is-empty" id="media-add">
-            ${cameraIcon}<span>Add photos or videos</span>
+          <button type="button" class="media-stage is-empty" id="media-add" aria-label="Add photos or videos">
+            <span class="cam-plus" aria-hidden="true">${cameraIcon}${plusIcon}</span>
           </button>
-          <button type="button" class="btn-text media-empty-hide" id="media-placeholder-close"
-            aria-label="Hide the photo box" title="Hide the photo box">Hide</button>
+          <button type="button" class="meter-x media-empty-hide" id="media-placeholder-close"
+            aria-label="Hide the photo box">${crossIcon}</button>
         </div>`
         : html`<div class="media-stage is-empty">${cameraIcon}<span>No photos or videos yet</span></div>`;
 
@@ -1701,24 +1708,24 @@ async function viewMove(id) {
     <div class="page-bar">
       ${backLink(mine ? backTo('#/moves') : `#/user/${move.userId}`, mine ? 'Back' : `${ownerName}'s profile`)}
       ${mine
-        ? html`<a class="icon-btn" href="#/move/${move.id}/edit" title="Edit" aria-label="Edit ${move.name}">${pencilIcon}</a>`
+        ? html`<a class="icon-btn" href="#/move/${move.id}/edit" aria-label="Edit ${move.name}">${pencilIcon}</a>`
         : html`<button type="button" class="btn small primary" id="copy"
-            title="Copies the name only. ${ownerName}'s notes stay theirs.">${plusIcon}<span>Save to my moves</span></button>`}
+>${plusIcon}<span>Save to my moves</span></button>`}
     </div>
 
     <header class="move-hero">
       <div class="move-title-line">
         <h1>${move.name}</h1>
         ${entry ? html`<a class="dict-icon-link" href="#/dictionary/${entry.id}"
-          title="${entry.name} in the dictionary${entry.status === 'pending' ? ' (pending review)' : ''}"
+
           aria-label="Open ${entry.name} in the dictionary">${dictIcon}</a>` : ''}
       </div>
       ${mine ? '' : html`<p class="move-byline">by <a class="quiet-link" href="#/user/${move.userId}">${ownerName}</a></p>`}
       ${mine ? diffPicker(move.difficulty) : diffBars(move.difficulty, move.name)}
       ${mine && !statusHidden ? html`<div class="status-line">
         ${statusSelect(move)}
-        <button type="button" class="btn-text" id="status-hide"
-          aria-label="Hide the status on this move" title="Hide the status on this move">Hide</button>
+        <button type="button" class="meter-x" id="status-hide"
+          aria-label="Hide the status on this move">${crossIcon}</button>
       </div>` : ''}
     </header>
 
@@ -1732,7 +1739,7 @@ async function viewMove(id) {
         <dt>${a.label}</dt>
         <dd>${a.value || emptyValue(a.field, a.label.toLowerCase())}</dd>
         ${mine && a.value && FIELD_DIALOGS[a.field] ? html`<button type="button" class="icon-btn plain row-edit"
-          data-edit-field="${a.field}" title="Edit ${a.label.toLowerCase()}"
+          data-edit-field="${a.field}"
           aria-label="Edit ${a.label.toLowerCase()}">${pencilIcon}</button>` : ''}
       </div>`)}
     </dl>
@@ -1741,7 +1748,7 @@ async function viewMove(id) {
       <span class="move-colls-label">Collections</span>
       <div class="chips">${inCollections.map((cid) => html`<a class="chip" href="#/collection/${cid}">${names.get(cid)}</a>`)}${mine
           ? html`<button type="button" class="colls-add" data-edit-field="cats"
-              title="Add or remove collections" aria-label="Add or remove collections">${plusIcon}</button>`
+ aria-label="Add or remove collections">${plusIcon}</button>`
           : inCollections.length ? '' : html`<span class="attr-none">—</span>`}</div>
     </div>
   `);
@@ -1884,7 +1891,7 @@ async function moveFieldDialog(move, field) {
   dialog.innerHTML = String(html`
     <div class="sheet-head">
       <h2 id="move-field-title">${spec.title}</h2>
-      <button type="button" class="sheet-x" id="move-field-x" aria-label="Close" title="Close">${crossIcon}</button>
+      <button type="button" class="sheet-x" id="move-field-x" aria-label="Close">${crossIcon}</button>
     </div>
     <form class="form" id="move-field-form">
       ${body}
@@ -1954,10 +1961,10 @@ function mediaPlaceholderHidden(moveId) {
   try { return JSON.parse(localStorage.getItem(MEDIA_HIDDEN_KEY) ?? '[]').includes(moveId); }
   catch { return false; }
 }
-function setMediaPlaceholderHidden(moveId) {
+function setMediaPlaceholderHidden(moveId, hidden = true) {
   try {
-    const ids = JSON.parse(localStorage.getItem(MEDIA_HIDDEN_KEY) ?? '[]');
-    if (!ids.includes(moveId)) ids.push(moveId);
+    const ids = JSON.parse(localStorage.getItem(MEDIA_HIDDEN_KEY) ?? '[]').filter((id) => id !== moveId);
+    if (hidden) ids.push(moveId);
     localStorage.setItem(MEDIA_HIDDEN_KEY, JSON.stringify(ids));
   } catch { /* private mode: the box just comes back next time */ }
 }
@@ -2098,7 +2105,7 @@ async function viewMoveForm(id, query) {
     <form class="form move-form" id="move-form" novalidate>
       <section class="form-card" aria-label="The move">
         <div class="field">
-          <label class="label" for="move-name">Name <span class="req">Required</span></label>
+          <label class="label" for="move-name">Name${REQ}</label>
           <input type="text" id="move-name" name="name" maxlength="80" autocomplete="off" enterkeyhint="done"
             list="dict-names" value="${m.name}" placeholder="e.g. Fireman spin" required aria-describedby="name-error">
           <p class="field-error" id="name-error" hidden>Give the move a name.</p>
@@ -2129,6 +2136,10 @@ async function viewMoveForm(id, query) {
                 ${statusValue(m.status) === st.value ? raw('selected') : ''}>${st.label}</option>`)}
             </select>
           </span>
+          ${move && hiddenOnMove(STATUS_HIDDEN_KEY, move.id) ? html`<label class="check-row show-again">
+            <input type="checkbox" name="show-status">
+            <span>Show the status on the move page <span class="muted">You hid it there</span></span>
+          </label>` : ''}
         </div>
         <fieldset class="field">
           <legend class="label">How hard is it for you?</legend>
@@ -2141,7 +2152,7 @@ async function viewMoveForm(id, query) {
               </label>`)}
             </div>
             <span class="meter-word${level ? '' : ' is-unrated'}" id="diff-label">${levelWord(level)}</span>
-            <button type="button" class="btn-text diff-clear" id="diff-clear" ${level ? '' : raw('hidden')}>Clear</button>
+            <button type="button" class="meter-x diff-clear" id="diff-clear" aria-label="Clear how hard it is" ${level ? '' : raw('hidden')}>${crossIcon}</button>
           </div>
         </fieldset>
       </section>
@@ -2174,10 +2185,14 @@ async function viewMoveForm(id, query) {
           <input type="file" id="move-files" accept="image/*,video/*" multiple hidden>
           <div class="media-grid" id="move-media" hidden></div>
           <ul class="file-list" id="move-file-list"></ul>
-          <button type="button" class="drop-btn" id="move-files-add">
-            ${cameraIcon}<span>Add photos or videos</span>
+          <button type="button" class="drop-btn" id="move-files-add" aria-label="Add photos or videos">
+            <span class="cam-plus" aria-hidden="true">${cameraIcon}${plusIcon}</span>
           </button>
           <p class="field-help" id="move-media-note" hidden></p>
+          ${move && mediaPlaceholderHidden(move.id) ? html`<label class="check-row show-again">
+            <input type="checkbox" name="show-photo-box">
+            <span>Show the photo box on the move page <span class="muted">You hid it there</span></span>
+          </label>` : ''}
         </div>
       </section>
 
@@ -2232,7 +2247,7 @@ async function viewMoveForm(id, query) {
     $('#move-status-pill').className = `status-pick status-${statusValue(e.target.value)}`;
   });
 
-  /* No bar is chosen on a new move ("Not rated"). Once one is, Clear takes it back to not rated. */
+  /* No bar is chosen on a new move ("Not rated"). Once one is, the small x takes it back to not rated. */
   const diffLabel = $('#diff-label');
   const diffClear = $('#diff-clear');
   $$('input[name="difficulty"]').forEach((r) => r.addEventListener('change', () => {
@@ -2409,6 +2424,8 @@ async function viewMoveForm(id, query) {
           entries: getEntries(), exits: getExits(), combos: getCombos(),
           notes: data.get('notes'), categoryIds: data.getAll('cat'), dictEntryId,
         });
+        if (data.get('show-status')) setHiddenOnMove(STATUS_HIDDEN_KEY, saved.id, false);
+        if (data.get('show-photo-box')) setMediaPlaceholderHidden(saved.id, false);
         /* A new move started from My moves (or from nowhere in particular) opens on its own page, which
          * is the proof it was saved; Back from there is My moves. Started from the dictionary, a trick
          * or a collection, it goes back to that list, as before. */
@@ -2465,7 +2482,7 @@ async function viewMoveForm(id, query) {
  * of not answering leaves things as they were. */
 let confirmSettle = null;
 
-function confirmDialog({ title, body, confirmLabel = 'OK', cancelLabel = 'Cancel', danger = false }) {
+function confirmDialog({ title, body, confirmLabel = 'OK', cancelLabel = 'Cancel', danger = false, closeX = false }) {
   return new Promise((resolve) => {
     let dialog = $('#confirm-dialog');
     /* One question at a time: a second one would replace the words of a question still on screen, and
@@ -2486,7 +2503,17 @@ function confirmDialog({ title, body, confirmLabel = 'OK', cancelLabel = 'Cancel
       /* Going somewhere else is not an answer to the question asked about the page you left. */
       addEventListener('hashchange', () => { if (dialog.open) dialog.close(); });
     }
-    dialog.innerHTML = String(html`
+    /* closeX: the standard sheet header with its × stands in for the Cancel button (owner, 2026-12-01,
+     * on the logout question). */
+    dialog.innerHTML = closeX ? String(html`
+      <div class="sheet-head">
+        <h2 id="confirm-title">${title}</h2>
+        <button type="button" class="sheet-x" id="confirm-no" aria-label="${cancelLabel}">${crossIcon}</button>
+      </div>
+      ${body ? html`<p id="confirm-body">${body}</p>` : ''}
+      <div class="actions">
+        <button type="button" class="btn primary" id="confirm-yes">${confirmLabel}</button>
+      </div>`) : String(html`
       <h2 id="confirm-title">${title}</h2>
       <p id="confirm-body">${body}</p>
       <div class="actions">
@@ -2618,10 +2645,10 @@ function newCollectionDialog() {
     dialog.innerHTML = String(html`
       <div class="sheet-head">
       <h2 id="new-collection-title">New collection</h2>
-        <button type="button" id="new-collection-cancel" class="sheet-x" aria-label="Close" title="Close">${crossIcon}</button>
+        <button type="button" id="new-collection-cancel" class="sheet-x" aria-label="Close">${crossIcon}</button>
       </div>
       <form class="form" id="new-collection-form">
-        <label class="field"><span>Name</span>
+        <label class="field"><span>Name${REQ}</span>
           <input type="text" name="name" maxlength="40" required autocomplete="off"
             placeholder="Favorites"></label>
         <div class="actions">
@@ -2694,7 +2721,7 @@ function shareCollectionDialog(cat, dancers, pending) {
       <div class="sheet-head">
         <h2 id="share-collection-title">Share collection</h2>
         <button type="button" class="sheet-x" id="share-collection-done"
-          aria-label="Close" title="Close">${crossIcon}</button>
+          aria-label="Close">${crossIcon}</button>
       </div>
       <p class="muted">${isOwner
         ? ''
@@ -2715,7 +2742,7 @@ function shareCollectionDialog(cat, dancers, pending) {
       </section>
       ${isOwner ? html`
         <section class="share-section" id="share-waiting" ${waiting.length ? '' : raw('hidden')}>
-          <h3 class="subhead">Invited, waiting to answer</h3>
+          <h3 class="subhead">Invited</h3>
           <div class="chips" id="share-waiting-list"></div>
         </section>` : ''}
       ${isOwner && !canInvite ? html`
@@ -2864,10 +2891,10 @@ async function viewCollection(id) {
           ${canManage ? html`<form class="collection-name-edit" id="collection-rename" hidden>
             <input type="text" name="name" maxlength="40" value="${cat.name}"
               aria-label="Collection name" autocomplete="off" required>
-            <button type="submit" class="icon-btn plain" aria-label="Save name" title="Save name">
+            <button type="submit" class="icon-btn plain" aria-label="Save name">
               ${checkIcon}</button>
             <button type="button" class="icon-btn plain" id="rename-cancel"
-              aria-label="Cancel renaming" title="Cancel">${crossIcon}</button>
+              aria-label="Cancel renaming">${crossIcon}</button>
           </form>` : ''}
         </div>
         <p class="page-sub">${subline}</p>
@@ -2875,12 +2902,12 @@ async function viewCollection(id) {
       <div class="head-actions">
         ${canManage ? html`
           <button type="button" class="icon-btn plain" id="rename-collection"
-            aria-label="Rename this collection" title="Rename" aria-expanded="false"
+            aria-label="Rename this collection" aria-expanded="false"
             aria-controls="collection-rename">${pencilIcon}</button>
           <button type="button" class="icon-btn plain delete-btn" id="delete-collection"
-            aria-label="Delete this collection" title="Delete collection">${trashIcon}</button>` : ''}
+            aria-label="Delete this collection">${trashIcon}</button>` : ''}
         ${canSeeDancers ? html`<button type="button" class="icon-btn plain" id="share-collection"
-          aria-label="Share and collaborators" title="Share and collaborators"
+          aria-label="Share and collaborators"
           aria-haspopup="dialog">${peopleIcon}</button>` : ''}
       </div>
     </div>
@@ -3020,7 +3047,7 @@ async function viewdictionary() {
         <p class="page-sub">${plural(entries.length, 'trick')}</p>
       </div>
       <div class="head-actions">
-        <button type="button" class="btn small" id="suggest-open" title="Contribute a trick to the dictionary" aria-label="Contribute a trick">${plusIcon}<span>Contribute</span></button>
+        <button type="button" class="btn small" id="suggest-open" aria-label="Contribute a trick">${plusIcon}<span>Contribute</span></button>
       </div>
     </div>
     <div class="filters">
@@ -3057,13 +3084,13 @@ async function viewdictionary() {
          * never the personal scale a dancer rates their own moves on. A trick nobody has rated
          * shows no level at all rather than an "Unrated" badge. */
         badge: lead ? html`<span class="badge xs level-${lead}">${store.levelLabel(lead)}</span>` : '',
-        mark: e.status === 'pending' ? html`<span class="pending-mark" role="img" title="Pending review" aria-label="Pending review">*</span>` : '',
+        mark: e.status === 'pending' ? html`<span class="pending-mark" role="img" aria-label="Pending review">*</span>` : '',
         alias: matchedAlias.get(e.id),
         actionsInHead: true,
         actions: linked
-          ? html`<a class="chip is-on added-chip" href="#/move/${linked.id}" title="In your moves"
-              aria-label="Added: ${e.name} is in your moves">${checkIcon}<span>Added</span></a>`
-          : html`<a class="icon-btn-hover" href="#/move/new?entry=${e.id}" title="Add to my moves"
+          ? html`<a class="chip is-on added-chip" href="#/move/${linked.id}"
+              aria-label="Added: ${e.name} is in your moves">${checkIcon}</a>`
+          : html`<a class="icon-btn-hover" href="#/move/new?entry=${e.id}"
               aria-label="Add ${e.name} to my moves">${plusIcon}</a>`,
       })}</div>`);
     }).join('') : String(html`<div class="empty"><p>No matches. Contribute it to the dictionary.</p></div>`);
@@ -3093,13 +3120,13 @@ function suggestDialog(me) {
       <form class="form" id="suggest-form">
         <div class="sheet-head">
         <h2 id="suggest-title">Add a trick</h2>
-          <button type="button" id="suggest-cancel" class="sheet-x" aria-label="Close" title="Close">${crossIcon}</button>
+          <button type="button" id="suggest-cancel" class="sheet-x" aria-label="Close">${crossIcon}</button>
         </div>
         <p class="muted subnote">${me.isAdmin
           ? 'It goes straight into the dictionary, and other members can mark its level from there.'
           : 'An admin reviews it before it appears for everyone.'}</p>
 
-        <label class="field"><span>Name</span>
+        <label class="field"><span>Name${REQ}</span>
           <input type="text" name="name" maxlength="60" required autocomplete="off"
             placeholder="">
         </label>
@@ -3199,12 +3226,15 @@ function wireSuggestDialog() {
 
 function levelSection(entry) {
   if (!store.levelsEnabled()) return '';
-  const head = (lead) => html`<summary><span class="level-fold-title">Level</span>
-      <span class="level-fold-lead">${lead ? store.levelLabel(lead) : 'Unrated'}</span>
+  /* Below LEVEL_MIN_VOTES a trick shows no level, so the heading says how far it is from one -
+   * a vote then visibly counts instead of leaving a bare "Unrated" (owner: "level ratings don't work"). */
+  const head = (lead, total = 0) => html`<summary><span class="level-fold-title">Level</span>
+      <span class="level-fold-lead">${lead ? store.levelLabel(lead)
+        : total ? `Unrated · ${total} of ${store.LEVEL_MIN_VOTES} votes` : 'Unrated'}</span>
       <span class="level-fold-chev" aria-hidden="true">${chevronIcon}</span></summary>`;
 
   if (entry.status !== 'approved') {
-    return html`<details class="level-fold">${head(null)}
+    return html`<details class="level-fold" open>${head(null)}
       <div class="level-fold-body"><p class="subnote muted">Levels open once this trick is approved.</p></div>
     </details>`;
   }
@@ -3212,7 +3242,8 @@ function levelSection(entry) {
   /* One list: each level is both the vote and its share of the votes, so the levels are named once.
    * Tap a level to vote for it; your vote is the row in pink. */
   const { percents, total, mine, lead } = store.entryLevel(entry.id);
-  return html`<details class="level-fold">${head(lead)}
+  /* Open by default (owner, 2026-12-01), so the vote is right there and stays in view after it saves. */
+  return html`<details class="level-fold" open>${head(lead, total)}
     <div class="level-fold-body">
       <fieldset class="level-pick">
         <legend class="sr-only">Your level for ${entry.name}</legend>
@@ -3294,10 +3325,10 @@ async function viewEntry(id) {
             aria-label="Remove this ${m.kind}">${crossIcon}</button>` : ''}
         </span>`)}
         <button type="button" class="media-thumb media-thumb-add" id="media-add"
-          aria-label="Add photos or videos" title="Add photos or videos">${plusIcon}</button>
+          aria-label="Add photos or videos">${plusIcon}</button>
       </div>`
-    : html`<button type="button" class="media-stage is-empty" id="media-add">
-        ${cameraIcon}<span>Add photos or videos</span></button>`;
+    : html`<button type="button" class="media-stage is-empty" id="media-add" aria-label="Add photos or videos">
+        <span class="cam-plus" aria-hidden="true">${cameraIcon}${plusIcon}</span></button>`;
 
   show(html`
     <div class="page-bar">
@@ -3311,11 +3342,11 @@ async function viewEntry(id) {
               <h1>${entry.name}</h1>
               ${linked
                 ? html`<a class="dict-icon-link mine-icon-link" href="#/move/${linked.id}"
-                    title="See in my moves" aria-label="See ${entry.name} in my moves">${arrowOutIcon}</a>`
+ aria-label="See ${entry.name} in my moves">${arrowOutIcon}</a>`
                 : html`<a class="dict-icon-link mine-icon-link" href="#/move/new?entry=${entry.id}"
-                    title="Add to my moves" aria-label="Add ${entry.name} to my moves">${plusIcon}</a>`}
+ aria-label="Add ${entry.name} to my moves">${plusIcon}</a>`}
               <button type="button" class="icon-btn plain title-edit" data-request-field="name"
-                title="${me.isAdmin ? 'Rename' : 'Suggest a new name'}"
+
                 aria-label="${me.isAdmin ? `Rename ${entry.name}` : `Suggest a new name for ${entry.name}`}">${pencilIcon}</button>
               ${entry.status === 'pending' ? html`<span class="tag">Pending review</span>` : ''}
             </div>
@@ -3338,7 +3369,7 @@ async function viewEntry(id) {
           <dd><div class="chips">${aliases.map((a) => html`<span class="chip alias-chip">${a.alias}${(a.addedBy === me.id || me.isAdmin)
             ? html`<button type="button" class="chip-x" data-drop-alias="${a.id}"
                 aria-label="Remove the name ${a.alias}">${crossIcon}</button>` : ''}</span>`)}${aliasesOn
-            ? html`<button type="button" class="attr-add" id="alias-add" aria-label="Add another name">${plusIcon}<span>Add</span></button>`
+            ? html`<button type="button" class="attr-add" id="alias-add" aria-label="Add another name">${plusIcon}</button>`
             : aliases.length ? '' : none}</div></dd>
         </div>
         ${[['entries', 'Entries'], ['exits', 'Exits'], ['combos', 'Combos']].map(([field, label]) => html`<div class="detail-row">
@@ -3347,25 +3378,28 @@ async function viewEntry(id) {
             : parts[field].length ? chipsOf(parts[field])
             : me.isAdmin ? none
             : html`<button type="button" class="attr-add" data-request-field="${field}"
-                aria-label="Suggest ${label.toLowerCase()}">${plusIcon}<span>Add</span></button>`}</dd>
+                aria-label="Suggest ${label.toLowerCase()}">${plusIcon}</button>`}</dd>
           ${parts[field].length && !me.isAdmin ? html`<button type="button" class="icon-btn plain row-edit"
-            data-request-field="${field}" title="Suggest a change to ${label.toLowerCase()}"
+            data-request-field="${field}"
             aria-label="Suggest a change to ${label.toLowerCase()}">${pencilIcon}</button>` : ''}
         </div>`)}
       </dl>
 
       ${levelSection(entry)}
     </article>
+    ${me.isAdmin ? html`<div class="danger-line">
+      <button type="button" class="btn-text danger" id="entry-delete">${trashIcon}<span>Delete trick</span></button>
+    </div>` : ''}
     <dialog class="sheet field-sheet" id="alias-dialog" aria-labelledby="alias-title">
       <div class="sheet-head">
       <h2 id="alias-title">Another name for ${entry.name}</h2>
-        <button type="button" id="alias-cancel" class="sheet-x" aria-label="Close" title="Close">${crossIcon}</button>
+        <button type="button" id="alias-cancel" class="sheet-x" aria-label="Close">${crossIcon}</button>
       </div>
       <form class="form" id="alias-form">
-        <input type="text" name="alias" maxlength="60" required autocomplete="off"
-          placeholder="e.g. Allegra" aria-labelledby="alias-title">
-        <div class="actions">
-          <button class="btn primary" type="submit">Add name</button>
+        <div class="field-bar">
+          <input type="text" name="alias" maxlength="60" required autocomplete="off"
+            placeholder="e.g. Allegra" aria-labelledby="alias-title">
+          <button class="btn primary small" type="submit">Add name</button>
         </div>
       </form>
     </dialog>
@@ -3406,6 +3440,20 @@ async function viewEntry(id) {
     await store.removeEntryAlias(btn.dataset.dropAlias);
     await route({ keepScroll: true });
   })));
+
+  /* Admins only: delete the trick from the dictionary, after saying exactly what goes with it. */
+  $('#entry-delete')?.addEventListener('click', () => attempt(async () => {
+    const yes = await confirmDialog({
+      title: `Delete “${entry.name}” from the dictionary?`,
+      body: 'Its other names, level votes and the photos and videos on its page are deleted too. '
+        + 'Members who log it keep their move, without the dictionary link. This can’t be undone.',
+      confirmLabel: 'Delete trick', cancelLabel: 'Keep it', danger: true,
+    });
+    if (!yes) return;
+    await store.deleteEntry(entry.id);
+    toast(`“${entry.name}” was deleted from the dictionary.`);
+    go('#/dictionary');
+  }));
 }
 
 //---------- community ----------
@@ -3617,7 +3665,7 @@ async function viewUser(id) {
             ${!counts ? '' : html`<button type="button" class="icon-btn follow-toggle" id="follow"
               aria-pressed="${following ? 'true' : 'false'}"
               aria-label="${following ? `Following ${user.username}` : `Follow ${user.username}`}"
-              title="${following ? 'Following' : 'Follow'}">${following ? checkIcon : plusIcon}</button>`}
+>${following ? checkIcon : plusIcon}</button>`}
           </div>
           ${user.polingSince ? html`<p class="muted">Poler since ${user.polingSince}</p>` : ''}
           ${place.length ? html`<p class="muted">${place}</p>` : ''}
@@ -3676,19 +3724,25 @@ function entryRequestDialog(entry, field, parts) {
   dialog.innerHTML = String(html`
     <div class="sheet-head">
       <h2 id="entry-request-title">${spec.title}</h2>
-      <button type="button" class="sheet-x" id="entry-request-x" aria-label="Close" title="Close">${crossIcon}</button>
+      <button type="button" class="sheet-x" id="entry-request-x" aria-label="Close">${crossIcon}</button>
     </div>
     ${admin ? '' : html`<p class="muted subnote">${entry.name} is shared by everybody, so an admin looks at this before it changes.</p>`}
     <form class="form" id="entry-request-form">
-      ${spec.kind === 'text'
+      ${spec.kind === 'text' && admin
+        ? html`<div class="field-bar">
+            <input type="text" id="entry-request-name" maxlength="60" required autocomplete="off"
+              value="${entry.name}" aria-labelledby="entry-request-title">
+            <button class="btn primary small" type="submit">Save</button>
+          </div>`
+        : spec.kind === 'text'
         ? html`<input type="text" id="entry-request-name" maxlength="60" required autocomplete="off"
             value="${entry.name}" aria-labelledby="entry-request-title">`
         : html`<div class="tag-input" id="entry-request-tags" role="group" aria-labelledby="entry-request-title"></div>`}
       ${admin ? '' : html`<label class="field"><span class="label">Anything the admins should know? <small>(optional)</small></span>
         <textarea id="entry-request-note" rows="3" maxlength="1000"></textarea></label>`}
-      <div class="actions">
+      ${spec.kind === 'text' && admin ? '' : html`<div class="actions">
         <button class="btn primary" type="submit">${admin ? 'Save' : 'Send request'}</button>
-      </div>
+      </div>`}
     </form>`);
 
   const getTags = spec.kind === 'tags'
@@ -3750,9 +3804,9 @@ function flagDialog({ kind, name }) {
     <form class="form" id="flag-form">
       <div class="sheet-head">
       <h2 id="flag-title">Request an edit to this ${kind}</h2>
-        <button type="button" data-flag-cancel class="sheet-x" aria-label="Close" title="Close">${crossIcon}</button>
+        <button type="button" data-flag-cancel class="sheet-x" aria-label="Close">${crossIcon}</button>
       </div>
-      <label class="field"><span>${kind === 'studio' ? 'Studio' : 'Trick'}: ${name}</span>
+      <label class="field"><span>${kind === 'studio' ? 'Studio' : 'Trick'}: ${name}${REQ}</span>
         <textarea name="comment" rows="5" maxlength="2000" minlength="10" required
           placeholder="Wrong name, wrong account, something that should not be here..."></textarea>
       </label>
@@ -3823,9 +3877,9 @@ async function viewStudio(id) {
       </div>
       ${me.isAdmin
         ? html`<button type="button" class="icon-btn plain request-edit" id="studio-edit-open"
-            title="Edit studio" aria-label="Edit ${studio.name}">${pencilIcon}</button>`
+ aria-label="Edit ${studio.name}">${pencilIcon}</button>`
         : html`<button type="button" class="icon-btn plain request-edit" data-flag-open
-            title="Request edit" aria-label="Request an edit to ${studio.name}">${pencilIcon}</button>`}
+ aria-label="Request an edit to ${studio.name}">${pencilIcon}</button>`}
     </div>
 
     <h2 class="subhead">Instagram</h2>
@@ -3837,32 +3891,34 @@ async function viewStudio(id) {
           ? html`${instagramLink(handle)}
             <button type="button" class="icon-btn plain" data-instagram-edit
               aria-label="Change the Instagram account for ${studio.name}"
-              title="Change Instagram">${pencilIcon}</button>`
+>${pencilIcon}</button>`
           : html`<button type="button" class="icon-btn" data-instagram-add
               aria-label="Add an Instagram account for ${studio.name}"
-              title="Add Instagram">${plusIcon}</button>`}
+>${plusIcon}</button>`}
       </div>
       <dialog class="sheet field-sheet" id="studio-instagram-dialog" aria-labelledby="studio-instagram-title">
         <div class="sheet-head">
           <h2 id="studio-instagram-title">Instagram for ${studio.name}</h2>
-          <button type="button" class="sheet-x" data-instagram-cancel aria-label="Close" title="Close">${crossIcon}</button>
+          <button type="button" class="sheet-x" data-instagram-cancel aria-label="Close">${crossIcon}</button>
         </div>
         <form class="form" id="studio-instagram-form">
-          <input type="text" name="handle" maxlength="60" autocapitalize="none" spellcheck="false"
-            placeholder="@thestudio" value="${handle ?? ''}" required aria-labelledby="studio-instagram-title">
-          <div class="actions">
-            <button class="btn primary" type="submit">Save</button>
-            ${handle ? html`<button class="btn-text danger" type="button" data-instagram-remove>${trashIcon}<span>Remove</span></button>` : ''}
+          <div class="field-bar">
+            <input type="text" name="handle" maxlength="60" autocapitalize="none" spellcheck="false"
+              placeholder="@thestudio" value="${handle ?? ''}" required aria-labelledby="studio-instagram-title">
+            <button class="btn primary small" type="submit">Save</button>
           </div>
+          ${handle ? html`<div class="actions">
+            <button class="btn-text danger" type="button" data-instagram-remove>${trashIcon}<span>Remove</span></button>
+          </div>` : ''}
         </form>
       </dialog>`}
     ${me.isAdmin ? html`<dialog class="sheet field-sheet" id="studio-edit-dialog" aria-labelledby="studio-edit-title">
       <div class="sheet-head">
         <h2 id="studio-edit-title">Edit studio</h2>
-        <button type="button" class="sheet-x" id="studio-edit-x" aria-label="Close" title="Close">${crossIcon}</button>
+        <button type="button" class="sheet-x" id="studio-edit-x" aria-label="Close">${crossIcon}</button>
       </div>
       <form class="form" id="studio-edit-form">
-        <label class="field"><span class="label">Name</span>
+        <label class="field"><span class="label">Name${REQ}</span>
           <input type="text" name="name" maxlength="80" required autocomplete="off" value="${studio.name}"></label>
         <label class="field"><span class="label">City</span>
           <input type="text" name="city" maxlength="80" autocomplete="off" value="${studio.city ?? ''}"></label>
@@ -3872,7 +3928,7 @@ async function viewStudio(id) {
 
     <h2 class="subhead">${plural(members.length, 'member')}</h2>
     ${members.length ? html`<div class="studio-members" role="group" aria-label="Studio members">
-      ${members.map((u) => html`<a href="#/user/${u.id}" title="${u.username}"
+      ${members.map((u) => html`<a href="#/user/${u.id}"
         aria-label="${u.username}">${avatarOf(u, 'avatar-sm')}</a>`)}
     </div>` : html`<div class="empty"><p>Nobody has picked this studio yet.</p></div>`}
 
@@ -4002,7 +4058,7 @@ async function viewAccount() {
         <span class="avatar-wrap">
           ${avatarOf(me, 'avatar-lg')}
           ${store.socialEnabled() ? html`<button type="button" class="avatar-cam" id="change-avatar"
-            title="Change avatar" aria-label="Change avatar">${cameraIcon}</button>` : ''}
+ aria-label="Change avatar">${cameraIcon}</button>` : ''}
         </span>
         <div>
           <div class="name-row">
@@ -4016,7 +4072,7 @@ async function viewAccount() {
         </div>
       </div>
       <button type="button" class="icon-btn plain profile-edit" id="edit-profile"
-        title="Edit profile" aria-label="Edit profile">${pencilIcon}</button>
+ aria-label="Edit profile">${pencilIcon}</button>
     </div>
 
     ${profileEditor(me, thisYear)}
@@ -4144,7 +4200,7 @@ async function viewAccount() {
     list.innerHTML = rows.length ? rows.map((s) => {
       const already = added(s);
       return String(html`<li><button type="button" class="studio-picker-row${already ? ' is-added' : ''}"
-        data-studio-pick="${s.id}" title="${store.studioLabel(s)}"
+        data-studio-pick="${s.id}"
         ${already ? raw('disabled') : ''}>
         <span class="studio-picker-name">${s.name}</span>
         ${s.city ? html`<span class="studio-picker-city">${s.city}</span>` : ''}
@@ -4168,7 +4224,7 @@ async function viewAccount() {
       const up = i > 1;
       const down = i > 0 && i < studioDraft.length - 1;
       return String(html`<li class="studio-draft-row">
-        <span class="studio-draft-name" title="${label}">${label}</span>
+        <span class="studio-draft-name">${label}</span>
         ${i === 0 ? html`<span class="tag">On my profile</span>` : ''}
         <span class="studio-draft-actions">
           ${up ? html`<button type="button" class="icon-btn plain" data-studio-up="${id}"
@@ -4314,7 +4370,7 @@ function profileEditor(me, thisYear) {
     <dialog class="sheet" id="profile-dialog" aria-labelledby="profile-title">
       <div class="sheet-head">
       <h2 id="profile-title">Edit profile</h2>
-        <button type="button" id="profile-cancel" class="sheet-x" aria-label="Close" title="Close">${crossIcon}</button>
+        <button type="button" id="profile-cancel" class="sheet-x" aria-label="Close">${crossIcon}</button>
       </div>
 
       <form class="form" id="profile-form">
@@ -4350,7 +4406,7 @@ function profileEditor(me, thisYear) {
             <div class="studio-pick-wrap">
               <button type="button" class="icon-btn plain" id="studio-pick-open"
                 aria-haspopup="true" aria-expanded="false" aria-controls="studio-picker"
-                aria-label="Add a studio" title="Add a studio">${plusIcon}</button>
+                aria-label="Add a studio">${plusIcon}</button>
               <div class="studio-picker" id="studio-picker" hidden>
                 <div class="search-box">
                   ${searchIcon}
@@ -4384,12 +4440,12 @@ function profileEditor(me, thisYear) {
       <form class="form" id="avatar-form">
         <div class="sheet-head">
         <h2 id="avatar-title">Change avatar</h2>
-          <button type="button" id="avatar-cancel" class="sheet-x" aria-label="Close" title="Close">${crossIcon}</button>
+          <button type="button" id="avatar-cancel" class="sheet-x" aria-label="Close">${crossIcon}</button>
         </div>
         <input type="file" id="avatar-file" accept="image/*" hidden>
         <div class="avatar-picker" role="group" aria-labelledby="avatar-title">
           <button type="button" class="avatar-opt avatar-opt-upload" id="avatar-upload"
-            aria-label="Upload a photo" title="Upload a photo"><span class="avatar avatar-md avatar-upload-disc">${cameraIcon}</span></button>
+            aria-label="Upload a photo"><span class="avatar avatar-md avatar-upload-disc">${cameraIcon}</span></button>
           ${store.isUploadedAvatar(me.avatar) ? html`
             <button type="button" class="avatar-opt" data-avatar="${me.avatar}" aria-pressed="true"
               aria-label="My uploaded photo">${avatarOf({ avatar: me.avatar }, 'avatar-md')}</button>` : ''}
@@ -4501,13 +4557,13 @@ function viewSupport() {
       <label class="field"><span>Your name</span>
         <input type="text" name="name" maxlength="80" autocomplete="name"
           value="${me?.username ?? ''}" placeholder="Optional"></label>
-      <label class="field"><span>Email</span>
+      <label class="field"><span>Email${REQ}</span>
         <input type="email" name="email" maxlength="160" autocomplete="email" required
           value="${store.myEmail()}">
         </label>
-      <label class="field"><span>Subject</span>
+      <label class="field"><span>Subject${REQ}</span>
         <input type="text" name="subject" maxlength="120" required placeholder="Subject"></label>
-      <label class="field"><span>Message</span>
+      <label class="field"><span>Message${REQ}</span>
         <textarea name="message" rows="6" maxlength="4000" required
           placeholder="your message..."></textarea>
         </label>
@@ -4776,6 +4832,68 @@ const TOOLS = [
 
 let toolbarQuietUntil = 0;
 
+//---------- the sidebar ("Hi, …") and where the tool bar goes ----------
+
+/* The lilac sidebar from the owner's Home frame - the greeting, the avatar in its ice dotted frame,
+ * the "Back to the POLE" sticker, how many goals are on the list and the heart line - stays beside
+ * every page except My profile (owner, 2026-12-01). On a phone it shows on Home only, as the greeting
+ * window above the goals.
+ *
+ * The tool bar sits under the page on Home, as the frame draws it, and is a vertical column on the
+ * right of every other page except My profile, where it stays a bar under the page. */
+const goalsCountText = (n) => (n ? `${n === 1 ? 'goal' : 'goals'} to work towards` : '');
+function sideCount(n) {
+  const side = $('#side');
+  if (!side || side.hidden) return;
+  const big = String(n).padStart(2, '0');
+  const stat = $('.side-stat-line', side);
+  const greet = $('.home-hi-count', side);
+  if (stat) stat.innerHTML = String(n ? html`<b class="home-stat-num">${big}</b><span>${goalsCountText(n)}</span>`
+    : html`<span>Nothing on your list yet</span>`);
+  if (greet) greet.innerHTML = String(n ? html`<b>${big}</b> ${goalsCountText(n)}` : html`Nothing on your list yet`);
+}
+
+function renderSide(me, show) {
+  const side = $('#side');
+  document.body.classList.toggle('has-side', !!side && show);
+  if (!side) return;
+  side.hidden = !show;
+  if (!show) { side.innerHTML = ''; return; }
+  side.innerHTML = String(html`
+    <p class="home-hi">Hi, ${me.username}</p>
+    <div class="win-inner home-avatar">${avatarOf(me, 'avatar-home')}</div>
+    <div class="home-hi-count" aria-hidden="true"></div>
+    <div class="home-sticker in-side"><img src="assets/figma/back-to-the-pole.svg" alt="" width="218" height="148"></div>
+    <div class="win-inner home-stat">
+      <p class="home-eyebrow">On your list</p>
+      <p class="home-stat-line side-stat-line"></p>
+    </div>
+    <div class="in-side"><p class="home-heart">You are my other me <span class="heart" aria-hidden="true">&#x2665;&#xFE0E;</span></p></div>`);
+  /* Home fills the count from the goals it has just loaded; every other page asks for it here, without
+   * holding the page up. */
+  if (document.body.classList.contains('on-home')) return;
+  (async () => {
+    try {
+      const goals = await store.ensureGoalsCategory();
+      const moves = await store.listMoves(me.id);
+      sideCount(moves.filter((m) => m.categoryIds.includes(goals.id)).length);
+    } catch { /* no Current goals yet: the line stays empty */ }
+  })();
+}
+
+/* The × in the header's title strip logs out, after asking (owner, 2026-12-01). The other two boxes
+ * stay decoration. */
+$('#win-logout')?.addEventListener('click', () => attempt(async () => {
+  const yes = await confirmDialog({
+    title: 'Log out?',
+    body: '',
+    confirmLabel: 'Log out', cancelLabel: 'Cancel', closeX: true,
+  });
+  if (!yes) return;
+  await store.logout();
+  go('#/auth');
+}));
+
 function toolBar() {
   const existing = $('#toolbar');
   if (existing) return existing;
@@ -4807,7 +4925,7 @@ function toolBar() {
  * its current numbers. One component, two sets of words (only the copy and the stored kind differ).
  *
  * It opens on the saved text with the keyboard closed, because reading is the main job; tapping the
- * text is all it takes to edit. It saves by itself 1.5 s after the last keystroke, when the box loses
+ * text is all it takes to edit. It can hold several boxes, each with a title (see PAD_MAX_BOXES). It saves by itself 1.5 s after the last keystroke, when the box loses
  * focus, and on close, and says which of those states it is in at the top, where a phone keyboard
  * never covers it. Every change is also kept on the device until the server confirms it, so a dropped
  * connection loses nothing. Until supabase/notepads.sql has been run, the drawer explains that instead. */
@@ -4815,20 +4933,46 @@ const NOTEPADS = {
   warmup: {
     title: 'Warm-up', line: 'Your routine, ready before every class.', icon: stretchIcon, tint: 'tint-ice',
     placeholder: 'One exercise per line, for example:\nWrist circles · 10 each way\nShoulder rolls · 10\nCat-cow · 8\nLunge stretch · 30 s each side\nSplits prep · 3 × 30 s, left side first',
+    boxTitle: 'Title, e.g. Shoulders', morePlaceholder: 'One exercise per line',
   },
   conditioning: {
     title: 'Conditioning', line: 'Your strength plan and current numbers.', icon: dumbbellIcon, tint: 'tint-lilac',
     placeholder: 'One exercise per line, for example:\nPole sits · 3 × 20 s\nInverts (spotted) · 3 × 5\nHollow hold · 3 × 20 s\nLeg lifts · 2 × 8 each side\nBand pull-aparts · red band',
+    boxTitle: 'Title, e.g. Day A', morePlaceholder: 'One exercise per line',
   },
 };
 const PAD_SAVE_AFTER = 1500;
-const PAD_COUNT_FROM = 4500;
+/* A notepad is a stack of boxes, each with an optional title and its own text: "Shoulders", "Legs",
+ * "Day A", "Day B" (owner, 2026-12-01). Up to PAD_MAX_BOXES, each up to PAD_BOX_MAX characters. */
+const PAD_MAX_BOXES = 8;
+const PAD_BOX_MAX = 2000;
+const PAD_TITLE_MAX = 60;
 const padDraftKey = (kind) => `mpm.notepad.draft.${kind}`;
 const readPadDraft = (kind) => { try { return localStorage.getItem(padDraftKey(kind)); } catch { return null; } };
 const writePadDraft = (kind, text) => { try { localStorage.setItem(padDraftKey(kind), text); } catch { /* private mode */ } };
 const clearPadDraft = (kind) => { try { localStorage.removeItem(padDraftKey(kind)); } catch { /* private mode */ } };
 
-/* The notepad on show: { kind, el, savedBody, updatedAt, saving, again, timer, ready }. */
+/* Stored form: one untitled box is kept as its plain text (so notes saved before boxes existed load as
+ * the first box), anything more as {"boxes":[{"title","text"}]} in the same body column. */
+function parsePad(body) {
+  const text = String(body ?? '');
+  if (text.startsWith('{"boxes"')) {
+    try {
+      const boxes = JSON.parse(text).boxes
+        .filter((b) => b && typeof b === 'object')
+        .slice(0, PAD_MAX_BOXES)
+        .map((b) => ({ title: String(b.title ?? '').slice(0, PAD_TITLE_MAX), text: String(b.text ?? '').slice(0, PAD_BOX_MAX) }));
+      if (boxes.length) return boxes;
+    } catch { /* not ours after all: show it as text */ }
+  }
+  return [{ title: '', text }];
+}
+function serializePad(boxes) {
+  if (boxes.length === 1 && !boxes[0].title.trim()) return boxes[0].text;
+  return JSON.stringify({ boxes: boxes.map((b) => ({ title: b.title, text: b.text })) });
+}
+
+/* The notepad on show: { kind, root, savedBody, updatedAt, saving, again, timer, ready }. */
 let pad = null;
 
 function padDialog() {
@@ -4842,6 +4986,9 @@ function padDialog() {
     if (e.target.closest('#notepad-close')) dialog.close();
     if (e.target.closest('[data-pad-retry]')) savePadNow({ force: true });
     if (e.target.closest('[data-pad-reload]') && pad) loadNotepad(pad.kind);
+    if (e.target.closest('#pad-add')) addPadBox();
+    const del = e.target.closest('[data-pad-del]');
+    if (del) deletePadBox(del.closest('.pad-box'));
   });
   /* Closing never loses typed text: whatever is unsaved goes now. */
   dialog.addEventListener('close', () => {
@@ -4854,48 +5001,58 @@ function padState(text, { error = false, action = '', title = '' } = {}) {
   const box = $('#notepad-state');
   if (!box) return;
   box.classList.toggle('is-error', error);
-  box.innerHTML = String(html`${error ? html`<span class="err-mark" aria-hidden="true">!</span>` : ''}<span ${title ? raw(`title="${esc(title)}"`) : ''}>${text}</span>${action === 'retry'
+  box.innerHTML = String(html`${error ? html`<span class="err-mark" aria-hidden="true">!</span>` : ''}<span>${text}</span>${action === 'retry'
     ? html`<button type="button" class="btn secondary btn-sm" data-pad-retry>Retry</button>`
     : action === 'save' ? html`<button type="button" class="btn secondary btn-sm" data-pad-retry>Save now</button>`
       : action === 'reload' ? html`<button type="button" class="btn secondary btn-sm" data-pad-reload>Retry</button>` : ''}`);
 }
 
-function padCount() {
-  const count = $('#notepad-count');
-  if (!count || !pad?.el) return;
-  const n = pad.el.value.length;
-  count.hidden = n < PAD_COUNT_FROM;
-  count.textContent = `${n.toLocaleString('en-GB')} of ${store.NOTEPAD_MAX.toLocaleString('en-GB')} characters`;
-}
-
 const fullDate = (iso) => (iso ? new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : '');
+
+/* The boxes as they stand on screen. */
+function padBoxes() {
+  return $$('.pad-box', pad?.root ?? document).map((box) => ({
+    title: $('.pad-title', box).value, text: $('.pad-text', box).value,
+  }));
+}
+const padValue = () => serializePad(padBoxes());
 
 async function savePadNow({ force = false } = {}) {
   const p = pad;
-  if (!p?.ready || !p.el) return;
+  if (!p?.ready || !p.root) return;
   clearTimeout(p.timer);
   if (p.saving) { p.again = true; return; }
-  const text = p.el.value;
+  const text = padValue();
   if (!force && text === p.savedBody) {
     clearPadDraft(p.kind);
     return;
   }
   p.saving = true;
   if (pad === p) padState('Saving…');
-  p.el.setAttribute('aria-busy', 'true');
+  p.root.setAttribute('aria-busy', 'true');
   try {
     const { updatedAt } = await store.saveNotepad(p.kind, text);
     p.savedBody = text;
     p.updatedAt = updatedAt;
     if (readPadDraft(p.kind) === text) clearPadDraft(p.kind);
-    if (pad === p && p.el.value === text) padState('Saved · updated just now', { title: fullDate(updatedAt) });
+    if (pad === p && padValue() === text) padState('Saved · updated just now', { title: fullDate(updatedAt) });
   } catch (err) {
     if (pad === p) padState(err.setup ? err.message : 'Couldn’t save. Your changes are kept on this device.', { error: true, action: 'retry' });
   } finally {
     p.saving = false;
-    p.el.removeAttribute('aria-busy');
+    p.root.removeAttribute('aria-busy');
     if (p.again) { p.again = false; savePadNow(); }
   }
+}
+
+/* Any change: keep it on the device now, save it to the account shortly. */
+function padChanged() {
+  const p = pad;
+  if (!p?.ready) return;
+  writePadDraft(p.kind, padValue());
+  padState('Editing…');
+  clearTimeout(p.timer);
+  p.timer = setTimeout(() => savePadNow(), PAD_SAVE_AFTER);
 }
 
 function drawPadBody(kind, html_) {
@@ -4903,9 +5060,64 @@ function drawPadBody(kind, html_) {
   if (body) body.innerHTML = String(html_);
 }
 
+function padBoxHtml(kind, box, i) {
+  const n = NOTEPADS[kind];
+  const id = `pad-${i}-${Math.random().toString(36).slice(2, 7)}`;
+  return html`<section class="pad-box" aria-label="${box.title || `Box ${i + 1}`}">
+    <div class="pad-box-head">
+      <label class="sr-only" for="${id}-t">Box title</label>
+      <input type="text" id="${id}-t" class="pad-title" maxlength="${PAD_TITLE_MAX}" value="${box.title}"
+        placeholder="${n.boxTitle}" autocomplete="off">
+      <button type="button" class="icon-btn pad-del" data-pad-del aria-label="Delete this box">${crossIcon}</button>
+    </div>
+    <label class="sr-only" for="${id}-x">${box.title || n.title} notes</label>
+    <textarea id="${id}-x" class="pad-text" maxlength="${PAD_BOX_MAX}" spellcheck="true"
+      placeholder="${i === 0 ? n.placeholder : n.morePlaceholder}" aria-describedby="notepad-state">${box.text}</textarea>
+  </section>`;
+}
+
+/* One box can't be deleted (it is the notepad), so its × only shows once there are two; the add
+ * button goes once the notepad is full. */
+function padTidy() {
+  const boxes = $$('.pad-box', pad.root);
+  pad.root.classList.toggle('is-single', boxes.length < 2);
+  const add = $('#pad-add');
+  if (add) add.hidden = boxes.length >= PAD_MAX_BOXES;
+}
+
+function addPadBox() {
+  const p = pad;
+  if (!p?.ready) return;
+  const list = $('#pad-boxes');
+  const count = $$('.pad-box', list).length;
+  if (count >= PAD_MAX_BOXES) return;
+  list.insertAdjacentHTML('beforeend', String(padBoxHtml(p.kind, { title: '', text: '' }, count)));
+  padTidy();
+  $('.pad-box:last-child .pad-title', list).focus();
+  padChanged();
+}
+
+async function deletePadBox(box) {
+  const p = pad;
+  if (!p?.ready || !box || $$('.pad-box', p.root).length < 2) return;
+  const title = $('.pad-title', box).value.trim();
+  if ($('.pad-text', box).value.trim()) {
+    const ok = await confirmDialog({
+      title: title ? `Delete “${title}”?` : 'Delete this box?',
+      body: 'Its notes go too.', confirmLabel: 'Delete', cancelLabel: 'Keep it', danger: true,
+    });
+    if (!ok || pad !== p || !box.isConnected) return;
+  }
+  const next = box.nextElementSibling ?? box.previousElementSibling;
+  box.remove();
+  padTidy();
+  $('.pad-title', next)?.focus();
+  padChanged();
+}
+
 async function loadNotepad(kind) {
   const n = NOTEPADS[kind];
-  const p = { kind, el: null, savedBody: '', updatedAt: null, saving: false, again: false, timer: 0, ready: false };
+  const p = { kind, root: null, savedBody: '', updatedAt: null, saving: false, again: false, timer: 0, ready: false };
   pad = p;
   padState('Loading…');
   drawPadBody(kind, html`<div class="pad-loading" aria-hidden="true"></div>`);
@@ -4931,25 +5143,20 @@ async function loadNotepad(kind) {
   p.updatedAt = saved?.updatedAt ?? null;
   const draft = readPadDraft(kind);
   const unsaved = draft !== null && draft !== p.savedBody;
+  const boxes = parsePad(unsaved ? draft : p.savedBody);
   drawPadBody(kind, html`
-    <label class="sr-only" for="notepad-text">${n.title} notes</label>
-    <textarea id="notepad-text" class="pad-text" maxlength="${store.NOTEPAD_MAX}" spellcheck="true"
-      placeholder="${n.placeholder}" aria-describedby="notepad-state">${unsaved ? draft : p.savedBody}</textarea>
-    <p class="pad-count muted" id="notepad-count" hidden></p>`);
-  p.el = $('#notepad-text');
+    <div class="pad-boxes" id="pad-boxes">${boxes.map((b, i) => padBoxHtml(kind, b, i))}</div>
+    <button type="button" class="btn secondary pad-add" id="pad-add">${plusIcon}</button>`);
+  p.root = $('#notepad-body');
   p.ready = true;
+  padTidy();
   if (unsaved) padState('Not saved yet', { error: true, action: 'save' });
   else if (draft !== null) { clearPadDraft(kind); padState(p.updatedAt ? updatedLabel(p.updatedAt) : 'Nothing saved yet', { title: fullDate(p.updatedAt) }); }
   else padState(p.updatedAt ? updatedLabel(p.updatedAt) : 'Nothing saved yet', { title: fullDate(p.updatedAt) });
-  padCount();
-  p.el.addEventListener('input', () => {
-    writePadDraft(kind, p.el.value);
-    padCount();
-    padState('Editing…');
-    clearTimeout(p.timer);
-    p.timer = setTimeout(() => savePadNow(), PAD_SAVE_AFTER);
+  p.root.addEventListener('input', (e) => { if (e.target.matches('.pad-title, .pad-text')) padChanged(); });
+  p.root.addEventListener('focusout', (e) => {
+    if (e.target.matches('.pad-title, .pad-text') && !p.root.contains(e.relatedTarget)) savePadNow();
   });
-  p.el.addEventListener('blur', () => savePadNow());
 }
 
 function openNotepad(kind) {
@@ -4960,16 +5167,17 @@ function openNotepad(kind) {
     <div class="win-strip drawer-strip">
       <span class="tool-disc tool-disc-sm ${n.tint}">${n.icon}</span>
       <h2 id="notepad-title">${n.title}</h2>
-      <button type="button" class="icon-btn strip-x" id="notepad-close" aria-label="Close ${n.title}" title="Close">${crossIcon}</button>
+      <button type="button" class="icon-btn strip-x" id="notepad-close" aria-label="Close ${n.title}">${crossIcon}</button>
     </div>
     <div class="drawer-body">
       <p class="drawer-line">${n.line}</p>
+      ${hintChip('private-notes', 'Private: only you can see this.', { keepSpace: false })}
       <div class="drawer-meta">
-        <span class="muted">Private: only you can see this.</span>
         <span class="pad-state" id="notepad-state" aria-live="polite"></span>
       </div>
       <div class="pad-body" id="notepad-body"></div>
     </div>`);
+  wireHints(dialog);
   if (!dialog.open) dialog.showModal();
   /* No autofocus: reading comes first, so the phone keyboard stays closed until the text is tapped.
    * The drawer itself takes focus; Tab goes on to the close button and the note. */
@@ -5028,10 +5236,10 @@ function journalDrawer() {
         <span class="tool-disc tool-disc-sm tint-lime">${notepadIcon}</span>
         <h2 id="journal-title">Journal</h2>
         <button type="button" class="icon-btn strip-x" id="journal-close" aria-label="Close Journal"
-          title="Close">${crossIcon}</button>
+>${crossIcon}</button>
       </div>
       <div class="drawer-body">
-      <p class="drawer-line">Today’s session, by date. <span class="muted">Private: only you can see this.</span></p>
+      ${hintChip('private-notes', 'Private: only you can see this.', { keepSpace: false })}
       <form class="journal-compose" id="journal-form">
         ${dateField({ id: 'journal-date', name: 'date', value: localDay(), label: 'Date of this entry' })}
         <textarea name="body" id="journal-body" rows="4" maxlength="2000"
@@ -5042,10 +5250,14 @@ function journalDrawer() {
         <input type="file" id="journal-files" accept="image/*,video/*" multiple hidden>
         <div class="journal-compose-bar">
           <button type="button" class="icon-btn plain" id="journal-files-add"
-            aria-label="Add photo or video" title="Add photo or video">${cameraIcon}</button>
+            aria-label="Add photo or video">${cameraIcon}</button>
           <button type="submit" class="btn primary small">Add entry</button>
         </div>
       </form>
+      <label class="search-box journal-search" id="journal-search" hidden>${searchIcon}
+        <input type="search" id="journal-q" placeholder="Search your journal" aria-label="Search your journal"
+          autocomplete="off">
+      </label>
       <ol class="journal-list" id="journal-list" aria-label="Past entries"></ol>
       </div>
     </dialog>`;
@@ -5069,6 +5281,7 @@ function mountJournal() {
   if ($('#journal-drawer')) return;
   document.body.insertAdjacentHTML('beforeend', String(journalDrawer()));
   const drawer = $('#journal-drawer');
+  wireHints(drawer);
   $('#journal-close').addEventListener('click', () => drawer.close());
   /* A tap on the dimmed page beside the drawer closes it, the way a sheet does on a phone. */
   drawer.addEventListener('click', (e) => { if (e.target === drawer) drawer.close(); });
@@ -5120,6 +5333,9 @@ function mountJournal() {
     journalPicked.splice(Number(btn.dataset.journalUnpick), 1);
     drawJournalPicked();
   });
+
+  /* Search filters what is already loaded, so it answers on every keystroke. */
+  $('#journal-q').addEventListener('input', drawJournalList);
 
   /* Every control on a past entry is delegated from the list, since the list is redrawn. */
   const list = $('#journal-list');
@@ -5191,18 +5407,36 @@ const journalEntry = (e) => (journalEditing === e.id ? html`
     <div class="journal-entry-head">
       <time datetime="${e.date}">${dayLabel(e.date)}</time>
       <button type="button" class="icon-btn plain" data-journal-edit="${e.id}"
-        title="Edit entry" aria-label="Edit the entry from ${dayLabel(e.date)}">${pencilIcon}</button>
+ aria-label="Edit the entry from ${dayLabel(e.date)}">${pencilIcon}</button>
     </div>
     ${e.body ? html`<p class="journal-entry-body">${e.body}</p>` : ''}
     ${journalMedia(e.media)}
   </li>`);
 
+/* The entries last loaded, so a search can filter them without asking the store again. */
+let journalEntries = [];
+
+/* A search matches what was written or the day it was written on ("Yesterday", "12 Nov", "2026-11"). */
+const journalMatches = (e, q) => {
+  const words = q.toLowerCase().split(/\s+/).filter(Boolean);
+  const hay = `${e.body || ''} ${dayLabel(e.date)} ${e.date}`.toLowerCase();
+  return words.every((w) => hay.includes(w));
+};
+
+function drawJournalList() {
+  const list = $('#journal-list');
+  const q = $('#journal-q').value.trim();
+  $('#journal-search').hidden = !journalEntries.length;
+  const shown = q ? journalEntries.filter((e) => journalMatches(e, q)) : journalEntries;
+  list.innerHTML = shown.length
+    ? shown.map((e) => String(journalEntry(e))).join('')
+    : String(html`<li class="journal-empty">${journalEntries.length ? `No entries match “${q}”.` : 'Nothing logged yet.'}</li>`);
+}
+
 async function drawJournal() {
   const list = $('#journal-list');
-  const entries = await store.listJournal();
-  list.innerHTML = entries.length
-    ? entries.map((e) => String(journalEntry(e))).join('')
-    : String(html`<li class="journal-empty">Nothing logged yet.</li>`);
+  journalEntries = await store.listJournal();
+  drawJournalList();
   const editing = list.querySelector('.journal-edit textarea');
   if (editing) { editing.focus(); editing.setSelectionRange(editing.value.length, editing.value.length); }
 }
@@ -5211,6 +5445,7 @@ async function openJournal() {
   mountJournal();
   const drawer = $('#journal-drawer');
   $('#journal-form').reset();
+  $('#journal-q').value = '';
   /* The picker's latest day is today's, worked out each time it opens, so a drawer left open past
    * midnight still offers the new day. */
   $('#journal-date').max = localDay();

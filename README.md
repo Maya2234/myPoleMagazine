@@ -487,6 +487,8 @@ select policyname, cmd, roles from pg_policies where schemaname = 'public';
 ## Future Changes
 
 1. Messaging
-   
+2. Style the profile page
+3. Style the community page
+
 ## AI Experience and Protocol
 This appliction was wrote with the assistance of FreeBuff and Github Copilot. This was spec driven developed with several hours with of prompting and edits. Although AI was used to write specific features and files, there was very heavy manual editing and testing required. I am quite certain that the manual testing was necessary to achieve a high performance quality and ensure the application performs as expected.
