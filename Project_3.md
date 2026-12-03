@@ -371,14 +371,14 @@ On top of that came the orchestrator's own work (briefing, hand-offs, the B1 fix
 
 ### Before and after (phone, 375 × 812)
 
-The original app ([`docs/project3/original/`](docs/project3/original/)) next to run 4 ([`docs/project3/runs/run-4/screens/`](docs/project3/runs/run-4/screens/)), on the same screens and viewport the evaluator scores.
+The original app ([`docs/project3/original/`](docs/project3/original/)) next to run 4 ([`docs/project3/runs/run-4/screens/`](docs/project3/runs/run-4/screens/)), on the same screens and viewport the evaluator scores. Both columns are shown at the same width (the run 4 shots were captured at twice the resolution).
 
 | Screen | Original | Run 4 |
 |---|---|---|
-| Home / Current goals | ![](docs/project3/original/phone-01-home.jpg) | ![](docs/project3/runs/run-4/screens/phone-01-home.jpg) |
-| Add move | ![](docs/project3/original/phone-07-add-move-top.jpg) | ![](docs/project3/runs/run-4/screens/phone-07-add-move-top.jpg) |
-| Move page | ![](docs/project3/original/phone-05-move-page-top.jpg) | ![](docs/project3/runs/run-4/screens/phone-05-move-page-top.jpg) |
-| Trick page (dictionary) | ![](docs/project3/original/phone-11-trick-page-top.jpg) | ![](docs/project3/runs/run-4/screens/phone-11-trick-page-top.jpg) |
+| Home / Current goals | <img src="docs/project3/original/phone-01-home.jpg" width="280" alt="Home / Current goals, original"> | <img src="docs/project3/runs/run-4/screens/phone-01-home.jpg" width="280" alt="Home / Current goals, run 4"> |
+| Add move | <img src="docs/project3/original/phone-07-add-move-top.jpg" width="280" alt="Add move, original"> | <img src="docs/project3/runs/run-4/screens/phone-07-add-move-top.jpg" width="280" alt="Add move, run 4"> |
+| Move page | <img src="docs/project3/original/phone-05-move-page-top.jpg" width="280" alt="Move page, original"> | <img src="docs/project3/runs/run-4/screens/phone-05-move-page-top.jpg" width="280" alt="Move page, run 4"> |
+| Trick page (dictionary) | <img src="docs/project3/original/phone-11-trick-page-top.jpg" width="280" alt="Trick page (dictionary), original"> | <img src="docs/project3/runs/run-4/screens/phone-11-trick-page-top.jpg" width="280" alt="Trick page (dictionary), run 4"> |
 
 Desktop: [original Home](docs/project3/original/desktop-01-home.jpg) · [run 4 Home at 1440](docs/project3/runs/run-4/screens/extra-desktop-1440-home.jpg).
 
