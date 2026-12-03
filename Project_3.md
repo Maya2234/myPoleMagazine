@@ -1,12 +1,12 @@
 # Project 3: A multi-agent UI redesign of myPoleMagazine
 
-I will use a multi-agent system to redesign the UIs of myPoleMagazine. For this project, I will create multiple agents to improve the app's UI for usability and aesthetics.
+I used a multi-agent system to redesign the UIs of myPoleMagazine. For this project, I created multiple agents to improve the app's UI for usability and aesthetics.
 
 ## Design
 
 ### The problem
 
-myPoleMagazine allows pole dancers to record the moves they learn: entries, exits, combos, notes, difficulty, status, collections, etc. The app currently functions, but it has a plain, boring, and unengaging UI. Some actions are not intuitive, and dont feel smooth and natural. Some flows take more steps than they should, related controls look different on different screens, and the look doesn't follow one visual direction.
+myPoleMagazine allows pole dancers to record the moves they learn: entries, exits, combos, notes, difficulty, status, collections, etc. The app currently functions, but it has a plain, boring, and unengaging UI. Some actions are not intuitive, and don't feel smooth and natural. Some flows take more steps than they should, related controls look different on different screens, and the look doesn't follow one visual direction.
 
 The goal is an app that:
 
@@ -70,7 +70,7 @@ My process for specifying each agent:
 The baseline uses two well-known sets of criteria that look at the app from different angles:
 
 1. **Jakob Nielsen's 10 usability heuristics** (Nielsen Norman Group): the most widely used checklist for judging how *usable* an interface is without user testing. This covers the "easy to use" goal.
-2. **Don Norman's 7 fundamental principles of design** (*The Design of Everyday Things*): discoverability, affordances, signifiers, mapping, feedback, constraints and conceptual model. They judge whether someone can tell, just by looking, what they can do and what will happen. This covers the "extremely intuitive" goal.
+2. **Don Norman's 7 fundamental principles of design** (*The Design of Everyday Things*): discoverability, affordances, signifiers, mapping, feedback, constraints and conceptual model. They judge whether someone can tell, just by looking, what they can do and what will happen. This covers the "feels intuitive" goal.
 
 Both use the same scale. Each heuristic or principle gets a **compliance score from 1 to 5** (1 = the app often breaks it, 5 = no problems found). Each problem found gets Nielsen's **severity rating from 0 to 4** (0 = not a problem, 1 = cosmetic, 2 = minor, 3 = major, 4 = usability catastrophe). The redesign will be scored with both rubrics, on the same screens, at the same phone width.
 
@@ -137,7 +137,7 @@ Desktop: [Home](docs/project3/original/desktop-01-home.jpg) · [My moves](docs/p
 | 7 | **Conceptual model**: can a dancer build an accurate picture of how the app works? | 2 | Three overlapping ideas are easy to confuse. **Current goals** is both the Home page and a collection tile on My moves (sev 2). **My move vs. dictionary trick**: the trick page was redesigned to look like the move page, so it's hard to tell "my notes on this move" from "the community's shared entry" (sev 2). **Status vs. goals**: a move can be a goal and "Not started" at the same time, and it isn't clear whether adding a goal changes its status (sev 1). |
 |  | **Total** | **19 / 35** | |
 
-**What the two evaluations agree on.** Both point to the same root problems: hidden or ambiguous controls (Nielsen H4/H6, Norman 1/3), a long Add move form with unclear required fields (Nielsen H7, Norman 6), and a muddled picture of goals vs. collections vs. dictionary (Norman 7). Norman's principles also catch things Nielsen's scores spread thin, mainly hidden gestures and icons that don't say what they do. Those matter most for the "extremely intuitive" goal.
+**What the two evaluations agree on.** Both point to the same root problems: hidden or ambiguous controls (Nielsen H4/H6, Norman 1/3), a long Add move form with unclear required fields (Nielsen H7, Norman 6), and a muddled picture of goals vs. collections vs. dictionary (Norman 7). Norman's principles also catch things Nielsen's scores spread thin, mainly hidden gestures and icons that don't say what they do. Those matter most for the "feels intuitive" goal.
 
 **Baseline totals:** Nielsen **29 / 50** · Norman **19 / 35**.
 
@@ -375,12 +375,13 @@ The original app ([`docs/project3/original/`](docs/project3/original/)) next to 
 
 | Screen | Original | Run 4 |
 |---|---|---|
+| Log in | <img src="docs/project3/original/phone-00-login.jpg" width="280" alt="Log in, original"> | <img src="docs/project3/runs/run-4/screens/phone-00-login.jpg" width="280" alt="Log in, run 4"> |
 | Home / Current goals | <img src="docs/project3/original/phone-01-home.jpg" width="280" alt="Home / Current goals, original"> | <img src="docs/project3/runs/run-4/screens/phone-01-home.jpg" width="280" alt="Home / Current goals, run 4"> |
 | Add move | <img src="docs/project3/original/phone-07-add-move-top.jpg" width="280" alt="Add move, original"> | <img src="docs/project3/runs/run-4/screens/phone-07-add-move-top.jpg" width="280" alt="Add move, run 4"> |
 | Move page | <img src="docs/project3/original/phone-05-move-page-top.jpg" width="280" alt="Move page, original"> | <img src="docs/project3/runs/run-4/screens/phone-05-move-page-top.jpg" width="280" alt="Move page, run 4"> |
 | Trick page (dictionary) | <img src="docs/project3/original/phone-11-trick-page-top.jpg" width="280" alt="Trick page (dictionary), original"> | <img src="docs/project3/runs/run-4/screens/phone-11-trick-page-top.jpg" width="280" alt="Trick page (dictionary), run 4"> |
 
-Desktop: [original Home](docs/project3/original/desktop-01-home.jpg) · [run 4 Home at 1440](docs/project3/runs/run-4/screens/extra-desktop-1440-home.jpg).
+Desktop: [original Home](docs/project3/original/desktop-01-home.jpg) · [run 4 Home at 1440](docs/project3/runs/run-4/screens/extra-desktop-1440-home.jpg) · [new login, desktop](docs/project3/runs/run-2/screens/login-desktop.png) (rebuilt in run 2; the original was not captured on desktop).
 
 ## Summative evaluation
 
