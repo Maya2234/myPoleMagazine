@@ -53,7 +53,8 @@ test('the collection head offers inline rename, delete, and sharing', () => {
   for (const id of ['rename-collection', 'delete-collection', 'share-collection']) {
     const tag = buttonTag(page, id);
     assert.match(tag, /aria-label="[^"]+"/, `#${id} needs an accessible name`);
-    assert.match(tag, /title="[^"]+"/, `#${id} needs a tooltip`);
+    /* The app has no hover tooltips (owner, 2026-12-01): the accessible name is the label. */
+    assert.doesNotMatch(tag, /title="/, `#${id} has a tooltip again`);
   }
 
   /* Renaming is the heading turning into an input, not a second dialog. */

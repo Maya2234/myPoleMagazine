@@ -32,3 +32,6 @@ Code changes, plus `docs/project3/runs/run-N/3-change-log.md` with:
 - Don't commit, push, or change git state. The owner reviews and commits.
 - Don't mark a criterion as built unless you've seen it work.
 - Never sign in, type passwords, or run SQL against Supabase.
+- **Small steps, written as you go** (added after run 1, written into this file 2026-12-02). Read big files (`js/app.js`, `css/style.css`) in chunks, make small focused edits, and create your output file early, adding to it section by section, so a stall never loses the work.
+- **If the real app shows the login screen**, don't sign in: use the mock app at `http://localhost:8765` (see the brief's "Testing on the real app"), say in your report that you did, and mark anything that needs real data as "needs real DB" rather than failing it.
+- **The owner's rulings in the brief override the plan and your defaults.** Read the latest "Owner direction" and "Owner rulings" sections before starting, and never count an owner decision (for example no hover tooltips, no toasts after saves) as a defect to fix.

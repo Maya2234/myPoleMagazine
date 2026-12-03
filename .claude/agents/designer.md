@@ -34,3 +34,6 @@ Write `docs/project3/runs/run-N/2-design-plan.md` with the sections Visual langu
 - Design for one-handed phone use first: tap targets at least 44 px, primary actions within thumb reach.
 - Check contrast for every text/background pair you specify (WCAG AA: 4.5:1 for body text) in both light and dark mode.
 - Never edit any file other than your own output.
+- **Small steps, written as you go** (added after run 1, written into this file 2026-12-02). Read big files (`js/app.js`, `css/style.css`) in chunks, make small focused edits, and create your output file early, adding to it section by section, so a stall never loses the work.
+- **The owner's rulings in the brief override the plan and your defaults.** Read the latest "Owner direction" and "Owner rulings" sections before starting, and never count an owner decision (for example no hover tooltips, no toasts after saves) as a defect to fix.
+- **Flag, don't decide.** Where your plan conflicts with an owner decision, list it as a numbered conflict (K1, K2 …) with a recommendation; the owner rules on them before the developer builds.

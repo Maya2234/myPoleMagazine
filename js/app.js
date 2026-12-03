@@ -100,23 +100,83 @@ const statusValue = (value) =>
 const statusSelect = (move, headingId = '') => html`
   <label class="status-pick status-${statusValue(move.status)}">
     <span class="sr-only">Status of ${move.name}</span>
-    <select data-status="${move.id}" ${headingId ? raw(`aria-labelledby="${headingId}"`) : ''}
+    <select data-status="${move.id}" data-was="${statusValue(move.status)}" ${headingId ? raw(`aria-labelledby="${headingId}"`) : ''}
       aria-label="Status of ${move.name}">
       ${store.STATUSES.map((s) => html`<option value="${s.value}"
         ${statusValue(move.status) === s.value ? raw('selected') : ''}>${s.label}</option>`)}
     </select>
   </label>`;
 
+/* The save stamp (run 4, plan A3): quiet inline feedback for a control that saves on its own - the
+ * status pill and the editable meter. "Saving…", then a tick and "Saved" for 2.5 s, or "! Not saved.
+ * Try again." until the next change or a navigation. Never a toast, for success or failure (K6).
+ * The state lives here rather than in the DOM, because the save is followed by a redraw of the page,
+ * and the redraw draws the stamp again from this record instead of wiping it. */
+let saveMark = null;            // { key, state: 'saving' | 'saved' | 'error', until }
+let saveMarkTimer = 0;
+const STAMP_TEXT = {
+  saving: () => 'Saving…',
+  saved: () => html`${checkIcon}<span>Saved</span>`,
+  error: () => html`<b aria-hidden="true">!</b><span>Not saved. Try again.</span>`,
+};
+const stampState = (key) => (saveMark && saveMark.key === key
+  && (saveMark.state !== 'saved' || performance.now() < saveMark.until) ? saveMark.state : '');
+/* `idle` is what the line says when nothing is being saved (Home: "Updated Mon"). */
+const saveStamp = (key, { idle = '', cls = '' } = {}) => {
+  const state = stampState(key);
+  return html`<span class="save-stamp${cls ? ` ${cls}` : ''}${state ? ` is-${state}` : ''}" data-stamp="${key}"
+    data-idle="${idle}" data-cls="${cls}" role="status" aria-live="polite">${state ? STAMP_TEXT[state]() : idle}</span>`;
+};
+function paintStamp(key) {
+  const state = stampState(key);
+  $$('[data-stamp]').filter((el) => el.dataset.stamp === key).forEach((el) => {
+    el.className = `save-stamp${el.dataset.cls ? ` ${el.dataset.cls}` : ''}${state ? ` is-${state}` : ''}`;
+    el.innerHTML = state ? String(STAMP_TEXT[state]()) : esc(el.dataset.idle ?? '');
+  });
+}
+function markSave(key, state) {
+  clearTimeout(saveMarkTimer);
+  const before = saveMark?.key;
+  saveMark = { key, state, until: performance.now() + 2500 };
+  if (before && before !== key) paintStamp(before);   // one stamp at a time: the last change speaks
+  paintStamp(key);
+  if (state !== 'saved') return;
+  saveMarkTimer = setTimeout(() => {
+    $$('[data-stamp]').filter((el) => el.dataset.stamp === key).forEach((el) => el.classList.add('is-fading'));
+    saveMarkTimer = setTimeout(() => {
+      if (saveMark?.key === key && saveMark.state === 'saved') saveMark = null;
+      paintStamp(key);
+    }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 300);
+  }, 2500);
+}
+/* Runs one self-saving change with its stamp. Resolves true when it saved. */
+async function stamped(key, save) {
+  markSave(key, 'saving');
+  try {
+    await save();
+    markSave(key, 'saved');
+    return true;
+  } catch (err) {
+    console.error(err);
+    markSave(key, 'error');
+    return false;
+  }
+}
+
 function wireStatusSelects() {
-  $$('[data-status]').forEach((sel) => sel.addEventListener('change', () => attempt(async () => {
-    /* The look changes at once; the redraw afterwards shows what was actually saved, so a status that
-     * failed to save is not left showing as if it had. No toast on success (owner convention). */
+  $$('[data-status]').forEach((sel) => sel.addEventListener('change', async () => {
+    /* The look changes at once. A failed save puts the pill back and says so on the stamp; the redraw
+     * afterwards shows what was actually saved. No toast either way (owner convention, K6). */
     const pill = sel.closest('.status-pick');
-    if (pill) pill.className = `status-pick status-${statusValue(sel.value)}`;
+    const was = sel.dataset.was;
+    const paint = (v) => { if (pill) pill.className = `status-pick status-${statusValue(v)}`; };
+    paint(sel.value);
     sel.setAttribute('aria-busy', 'true');
-    try { await store.setStatus(sel.dataset.status, sel.value); }
-    finally { await route({ keepScroll: true }); }
-  })));
+    const ok = await stamped(`status:${sel.dataset.status}`, () => store.setStatus(sel.dataset.status, sel.value));
+    if (!ok && was) { sel.value = was; paint(was); }
+    sel.removeAttribute('aria-busy');
+    if (ok) await route({ keepScroll: true });
+  }));
 }
 
 //---------- trick preview cards ----------
@@ -229,10 +289,6 @@ const dictIcon = html`<svg viewBox="0 0 24 24" width="22" height="22" fill="none
   <path d="M5.5 8.2c1.8 0 3.3.3 4.5.8M5.5 11c1.8 0 3.3.3 4.5.8M5.5 13.8c1.8 0 3.3.3 4.5.8"/>
   <path d="M14 9c1.2-.5 2.7-.8 4.5-.8M14 11.8c1.2-.5 2.7-.8 4.5-.8"/>
   <path d="M15.5 4.9v5.6l1.25-1 1.25 1V4.6"/></svg>`;
-/* An arrow leaving its box: "open this in My moves", beside a trick's name. */
-const arrowOutIcon = html`<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor"
-  stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-  <path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg>`;
 const calendarIcon = html`<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
   stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
   <rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>`;
@@ -406,13 +462,17 @@ const updatedLabel = (iso, now = new Date()) => {
 
 /* Run 3: how hard a move is reads as the mini meter with its word (design plan 3.7), the same display
  * as Home and the move page, instead of a word in the grey sub-line. */
-const moveCard = (m, names = new Map(), owner = '', { colls = false, updated = false } = {}) => {
+const moveCard = (m, names = new Map(), owner = '', { colls = false, updated = false, goalsId = '' } = {}) => {
   const sub = [owner, updated ? updatedLabel(m.updatedAt) : ''].filter(Boolean).join(' · ');
-  const inColls = colls ? m.categoryIds.filter((id) => names.has(id)).map((id) => names.get(id)) : [];
+  /* A goal reads as a goal, not as a collection (plan K5): "✓ Current goal" first, as text inside the
+   * row's own link, and Current goals is left out of the collection tags. */
+  const isGoal = colls && goalsId && m.categoryIds.includes(goalsId);
+  const inColls = colls ? m.categoryIds.filter((id) => names.has(id) && id !== goalsId).map((id) => names.get(id)) : [];
   return html`<a class="move-row" href="#/move/${m.id}">
     <span class="move-row-main">
       <span class="move-row-name"><span class="move-row-title">${m.name}</span></span>
-      <span class="move-row-sub">${meter(m.difficulty, { size: 'mini', name: m.name })}${sub ? html`<span>${sub}</span>` : ''}${inColls.length ? html`<span class="move-row-colls">${inColls.map((n) =>
+      <span class="move-row-sub">${meter(m.difficulty, { size: 'mini', name: m.name })}${sub ? html`<span>${sub}</span>` : ''}${isGoal || inColls.length ? html`<span class="move-row-colls">${isGoal
+        ? html`<span class="chip is-on goal-chip">${checkIcon}<span>Current goal</span></span>` : ''}${inColls.map((n) =>
         html`<span class="move-row-coll">${n}</span>`)}</span>` : ''}</span>
     </span>
     <span class="move-row-chev" aria-hidden="true">${chevronIcon}</span>
@@ -513,7 +573,7 @@ async function route({ keepScroll = false } = {}) {
   const me = store.currentUser();   // cached in store
 
   const hash = location.hash || '#/';
-  if (hash !== screenHash) { cameFromHash = screenHash; screenHash = hash; }
+  if (hash !== screenHash) { cameFromHash = screenHash; screenHash = hash; saveMark = null; }
 
   if (!me && !OPEN_WHEN_SIGNED_OUT.includes(parts[0] ?? '')) return go('#/auth');
   if (me && parts[0] === 'auth') return go('#/');
@@ -843,14 +903,14 @@ const alreadyLast = (rows, isAlready) => [...rows].sort((a, b) => Number(isAlrea
 /* One row in the add sheet: the name with one grey line under it, and on the right a round +. The
  * whole card is the button, so a tap anywhere on it adds the move (owner, 2026-12-01). Once it is in
  * the list the row is greyed out with a quiet "Added" and does nothing. */
-const pickRow = ({ name, sub = '', alias = '', added, addAttrs, addedWord, difficulty, target }) => {
+const pickRow = ({ name, added, addAttrs, addedWord, target, key = '' }) => {
   /* Only the name for now (owner, 2026-12-01): no difficulty, nickname or detail line under it. The
    * search still matches nicknames; the row just does not say which one matched. */
   const text = html`<span class="pick-text">
     <span class="pick-name">${name}</span>
   </span>`;
   return added
-    ? html`<li class="pick-row is-added"><div class="pick-card" aria-disabled="true">${text}
+    ? html`<li class="pick-row is-added"><div class="pick-card" aria-disabled="true" tabindex="-1" ${key ? raw(`data-added-key="${esc(key)}"`) : ''}>${text}
         <span class="pick-added" role="img" aria-label="${addedWord}">${checkIcon}</span></div></li>`
     : html`<li class="pick-row"><button type="button" class="pick-card" ${addAttrs}
         aria-label="${name}: ${addLabel(target)}">${text}<span class="pick-add" aria-hidden="true">${plusIcon}</span></button></li>`;
@@ -871,6 +931,7 @@ function addPanelHtml(target, title) {
           aria-label="Search the dictionary and your moves" autocomplete="off" value="${goalQuery}">
       </label>
       <div class="pick-list" id="goal-results"></div>
+      <p class="sr-only" id="goal-live" role="status" aria-live="polite"></p>
       <div class="pick-foot">
         <a class="btn primary pick-new" id="goal-new" href="${newMoveHref(target, goalQuery)}">${plusIcon}<span>${newMoveLabel(goalQuery)}</span></a>
       </div>
@@ -907,11 +968,6 @@ async function drawGoalPanel() {
   wireAddPanel(target, where, data);
 }
 
-async function afterGoalChange() {
-  await drawGoalPanel();
-  await route({ keepScroll: true });
-}
-
 async function openGoalPanel(target, where) {
   goalPanel = { target, where };
   const dialog = goalDialog();
@@ -926,19 +982,56 @@ function wireAddPanel(target, where, { moves, entries, linked }) {
    * never listened to: the one control in the app that did nothing at all. */
   $('#goal-add-x')?.addEventListener('click', () => goalDialog().close());
 
-  const addFromDictionary = (entryId) => attempt(async () => {
-    const entry = entries.find((e) => e.id === entryId);
-    if (!entry) return;
-    const mine = linked.get(entry.id);
-    if (mine) {
-      await store.addToCategory(mine.id, target.id);
-      if (!target.isDefault) toast(`${entry.name} is in ${where}.`);
-    } else {
-      await store.saveMove({ name: entry.name, status: 'goal', difficulty: 3, dictEntryId: entry.id, categoryIds: [target.id] });
-      if (!target.isDefault) toast(`${entry.name} added. Open it to add entries, exits and notes.`);
-    }
-    await afterGoalChange();
-  });
+  /* A tap adds the row and changes only that row, in place (plan 7.3): the list is not redrawn or
+   * re-sorted while the sheet is open, so the scroll and the focus stay put. "Adding…" while it saves;
+   * a failure says so under the name, with no toast; Home behind the sheet redraws on close. */
+  const live = $('#goal-live');
+  const busy = new Set();
+  const addInPlace = async (btn, name, save) => {
+    const key = btn.dataset.goalEntry ?? btn.dataset.goalMove;
+    if (busy.has(key)) return;
+    busy.add(key);
+    const li = btn.closest('.pick-row');
+    const plus = $('.pick-add', btn);
+    const plusHtml = plus.innerHTML;
+    const oldError = $('.pick-error', li);
+    if (oldError) oldError.textContent = '';
+    plus.classList.add('is-busy');
+    plus.textContent = 'Adding…';
+    btn.setAttribute('aria-busy', 'true');
+    try {
+      await save();
+      li.outerHTML = String(pickRow({ name, added: true, addedWord, target, key }));
+      live.textContent = `Added ${name} to ${target.isDefault ? 'Current goals' : `“${target.name}”`}.`;
+      $$('#goal-results [data-added-key]').find((el) => el.dataset.addedKey === key)?.focus({ preventScroll: true });
+    } catch (err) {
+      console.error(err);
+      plus.classList.remove('is-busy');
+      plus.innerHTML = plusHtml;
+      btn.removeAttribute('aria-busy');
+      if (oldError) oldError.textContent = '! Couldn’t add. Try again.';
+      else $('.pick-text', btn).insertAdjacentHTML('beforeend', '<span class="pick-error">! Couldn’t add. Try again.</span>');
+    } finally { busy.delete(key); }
+  };
+
+  const addFromDictionary = (btn) => {
+    const entry = entries.find((e) => e.id === btn.dataset.goalEntry);
+    if (!entry) return undefined;
+    return addInPlace(btn, entry.name, async () => {
+      const mine = linked.get(entry.id);
+      if (mine) {
+        await store.addToCategory(mine.id, target.id);
+        mine.categoryIds = [...mine.categoryIds, target.id];
+        if (!target.isDefault) toast(`${entry.name} is in ${where}.`);
+      } else {
+        /* No rating the dancer never chose (plan 7.3.3, K8): the move starts "not rated". */
+        const made = await store.saveMove({ name: entry.name, status: 'goal', difficulty: null, dictEntryId: entry.id, categoryIds: [target.id] });
+        moves.push(made);
+        linked.set(entry.id, made);
+        if (!target.isDefault) toast(`${entry.name} added. Open it to add entries, exits and notes.`);
+      }
+    });
+  };
 
   const addedWord = target.isDefault ? 'Added' : 'In collection';
 
@@ -949,27 +1042,24 @@ function wireAddPanel(target, where, { moves, entries, linked }) {
     const box = $('#goal-results');
     if (!box) return;
     const q = goalQuery.trim().toLowerCase();
-    const dictRows = alreadyLast(entries.filter((e) => entryMatch(e, goalQuery).matches),
-      (e) => (linked.get(e.id)?.categoryIds ?? []).includes(target.id));
-    const moveRows = alreadyLast(moves.filter((m) => !q || m.name.toLowerCase().includes(q)),
-      (m) => m.categoryIds.includes(target.id));
+    /* Each move appears once (plan 7.3.1): a trick I already log is listed under My moves only, and
+     * that row is also found by the trick's dictionary name and its other names. */
+    const entryOf = (m) => (m.dictEntryId ? entries.find((e) => e.id === m.dictEntryId) : null);
+    const dictMatches = entries.filter((e) => entryMatch(e, goalQuery).matches);
+    const dictRows = dictMatches.filter((e) => !linked.has(e.id));
+    const moveRows = alreadyLast(moves.filter((m) => !q || m.name.toLowerCase().includes(q)
+      || (entryOf(m) && entryMatch(entryOf(m), goalQuery).matches)),
+    (m) => m.categoryIds.includes(target.id));
 
-    const dictItems = dictRows.map((e) => {
-      const mine = linked.get(e.id);
-      const already = mine ? mine.categoryIds.includes(target.id) : false;
-      return pickRow({
-        name: e.name,
-        alias: entryMatch(e, goalQuery).alias,
-        sub: mine && !already && mine.name.trim().toLowerCase() !== e.name.trim().toLowerCase() ? `you log it as “${mine.name}”` : '',
-        added: already,
-        addAttrs: raw(`data-goal-entry="${esc(e.id)}"`),
-        addedWord,
-        target,
-      });
-    });
+    const dictItems = dictRows.map((e) => pickRow({
+      name: e.name,
+      added: false,
+      addAttrs: raw(`data-goal-entry="${esc(e.id)}"`),
+      addedWord,
+      target,
+    }));
     const moveItems = moveRows.map((m) => pickRow({
       name: m.name,
-      difficulty: m.difficulty,
       added: m.categoryIds.includes(target.id),
       addAttrs: raw(`data-goal-move="${esc(m.id)}"`),
       addedWord,
@@ -990,7 +1080,7 @@ function wireAddPanel(target, where, { moves, entries, linked }) {
       ${group('moves', 'My moves', moveRows.length, moveItems.length ? moveItems
         : html`<li class="pick-empty">${moves.length ? 'None of your moves match that.' : 'You have not logged a move yet.'}</li>`)}
       ${group('dictionary', 'Dictionary', dictRows.length, dictItems.length ? dictItems
-        : html`<li class="pick-empty">No tricks match that.</li>`)}`);
+        : html`<li class="pick-empty">${dictMatches.length ? 'All matching tricks are in your moves above.' : 'No tricks match that.'}</li>`)}`);
 
     $$('[data-pick-fold]', box).forEach((btn) => btn.addEventListener('click', () => {
       togglePickFold(btn.dataset.pickFold);
@@ -999,12 +1089,16 @@ function wireAddPanel(target, where, { moves, entries, linked }) {
       $(`#${btn.getAttribute('aria-controls')}`).hidden = !open;
     }));
 
-    $$('[data-goal-entry]', box).forEach((btn) => btn.addEventListener('click', () => addFromDictionary(btn.dataset.goalEntry)));
-    $$('[data-goal-move]', box).forEach((btn) => btn.addEventListener('click', () => attempt(async () => {
-      await store.addToCategory(btn.dataset.goalMove, target.id);
-      if (!target.isDefault) toast(`Added to ${where}.`);
-      await afterGoalChange();
-    })));
+    $$('[data-goal-entry]', box).forEach((btn) => btn.addEventListener('click', () => addFromDictionary(btn)));
+    $$('[data-goal-move]', box).forEach((btn) => btn.addEventListener('click', () => {
+      const m = moves.find((x) => x.id === btn.dataset.goalMove);
+      if (!m) return;
+      addInPlace(btn, m.name, async () => {
+        await store.addToCategory(m.id, target.id);
+        m.categoryIds = [...m.categoryIds, target.id];
+        if (!target.isDefault) toast(`Added to ${where}.`);
+      });
+    }));
   };
 
   /* The New move button follows the search, so the name the form opens with is what was typed. */
@@ -1303,7 +1397,7 @@ async function viewHome() {
                     aria-label="Reorder ${m.name}: drag, or use the arrow keys">${gripIcon}</button>` : html`<span class="goal-grip-gap"></span>`}
                   <div class="goal-name trick-name">
                     <a href="#/move/${m.id}">${m.name}</a>
-                    <span class="goal-sub">${updatedLabel(m.updatedAt)}</span>
+                    ${saveStamp(`status:${m.id}`, { idle: updatedLabel(m.updatedAt), cls: 'goal-sub' })}
                   </div>
                   <div class="goal-status">${statusSelect(m)}</div>
                   <div class="goal-meter">
@@ -1399,6 +1493,7 @@ async function viewMoves() {
   }
   if (screenHash !== startedOn) return;   // the dancer has already gone somewhere else
   const names = new Map(cats.map((c) => [c.id, c.name]));
+  const goalsId = cats.find((c) => c.isDefault && c.userId === me.id)?.id ?? '';
 
   /* An invitation is a full-width card above the collections strip: it is a question with an answer
    * owed on it, so it stays big rather than scrolling sideways with the tiles. Accepting goes straight
@@ -1428,7 +1523,7 @@ async function viewMoves() {
           <span class="coll-plus" aria-hidden="true">+</span>
           <span class="coll-name">New collection</span>
         </button>
-        ${cats.map((c) => html`
+        ${cats.filter((c) => c.id !== goalsId).map((c) => html`
           <a class="coll-tile" href="#/collection/${c.id}">
             <span class="coll-name">${c.name}</span>
             ${c.userId === me.id
@@ -1488,7 +1583,7 @@ async function viewMoves() {
     count.textContent = moveQuery ? `${rows.length} of ${moves.length}` : String(moves.length);
     list.classList.toggle('is-empty', !rows.length);
     list.innerHTML = rows.length
-      ? rows.map((m) => moveCard(m, names, '', { colls: true, updated: true })).join('')
+      ? rows.map((m) => moveCard(m, names, '', { colls: true, updated: true, goalsId })).join('')
       : String(html`<div class="list-empty"><p>No moves match “${moveQuery.trim()}”.</p>
           <button type="button" class="btn-text" id="move-search-reset">Clear search</button></div>`);
     $('#move-search-reset')?.addEventListener('click', () => { search.value = ''; moveQuery = ''; draw(); search.focus(); });
@@ -1588,18 +1683,42 @@ const levelWord = (level) => (level ? store.difficultyLabel(level) : 'Not rated'
 /* How hard a move is, read at a glance: five short bars filled up to the level, and its name. */
 const diffBars = (value, name = '') => meter(value, { name });
 
-/* The same five dashes as buttons, for the owner's own move page: tap a dash to set the level. */
-const diffPicker = (value) => {
+/* The editable meter (run 4, plan A2): one look on the move page and on Add / Edit move. The box has an
+ * ink outline and a 2 px key shadow, so it reads as something to press (K4); a read-only meter stays
+ * flat. Each dash is a 44 x 44 target. Unrated, the word is the invitation "Tap to rate"; rated, the
+ * word and its clear-x sit together after the box as one unit (plan A4: the x that clears a value sits
+ * right after that value). `radios` draws native radios for the form; otherwise buttons that save. */
+const editWord = (level) => (level ? store.difficultyLabel(level) : 'Tap to rate');
+const meterEdit = (value, { radios = false, id = 'diff-picker' } = {}) => {
   const level = levelOf(value) ?? 0;
-  return html`<span class="meter-pick" id="diff-picker" role="group" aria-label="How hard is it for you?">
-    <span class="meter-box">${[1, 2, 3, 4, 5].map((i) =>
-      html`<button type="button" class="meter-hit" data-diff="${i}"
-        aria-label="${store.difficultyLabel(i)}, ${i} of 5" aria-pressed="${i === level ? 'true' : 'false'}"
-><span class="meter-dash${i <= level ? ' on' : ''}"></span></button>`)}</span>
-    <span class="meter-word${level ? '' : ' is-unrated'}">${levelWord(level)}</span>
-    ${level ? html`<button type="button" class="meter-x" data-diff="0" aria-label="Clear how hard it is">${crossIcon}</button>` : ''}
+  const dash = (i) => html`<span class="meter-dash${i <= level ? ' on' : ''}" aria-hidden="true"></span>`;
+  return html`<span class="meter-pick meter-edit" id="${id}" ${radios ? raw('role="radiogroup"') : raw('role="group"')}
+    aria-label="How hard is it for you?">
+    <span class="meter-box">${[1, 2, 3, 4, 5].map((i) => (radios
+      ? html`<label class="meter-hit"><input type="radio" name="difficulty" value="${i}"
+          ${i === level ? raw('checked') : ''} aria-label="${store.difficultyLabel(i)}, ${i} of 5">${dash(i)}</label>`
+      : html`<button type="button" class="meter-hit" data-diff="${i}"
+          aria-label="${store.difficultyLabel(i)}, ${i} of 5" aria-pressed="${i === level ? 'true' : 'false'}">${dash(i)}</button>`))}</span>
+    <span class="meter-value">
+      <span class="meter-word${level ? '' : ' is-unrated'}" data-meter-word>${editWord(level)}</span>
+      <button type="button" class="meter-x" data-diff="0" data-meter-clear
+        aria-label="Clear how hard it is${level ? ` (${store.difficultyLabel(level)})` : ''}" ${level ? '' : raw('hidden')}>${crossIcon}</button>
+    </span>
   </span>`;
 };
+const diffPicker = (value) => meterEdit(value);
+/* Shows a level on an editable meter straight away, before (or without) a save. */
+function setMeterEdit(root, level) {
+  if (!root) return;
+  $$('.meter-dash', root).forEach((d, i) => d.classList.toggle('on', i < level));
+  $$('button.meter-hit', root).forEach((b, i) => b.setAttribute('aria-pressed', String(i + 1 === level)));
+  const word = $('[data-meter-word]', root);
+  word.textContent = editWord(level);
+  word.classList.toggle('is-unrated', !level);
+  const x = $('[data-meter-clear]', root);
+  x.hidden = !level;
+  x.setAttribute('aria-label', `Clear how hard it is${level ? ` (${store.difficultyLabel(level)})` : ''}`);
+}
 
 /* One choice out of a few, as a track with the chosen option lifted onto a pill. Native radios, so
  * arrow keys, a screen reader and the form all work without help. */
@@ -1618,6 +1737,21 @@ const stageMedia = (m, me = null) => html`${m.kind === 'video'
   : html`<img src="${m.url}" alt="${m.caption || 'Photo'}">`}${me && m.ownerId === me.id
   ? html`<button type="button" class="stage-delete" data-stage-remove="${m.id}"
       aria-label="Delete this ${m.kind}">${trashIcon}<span>Delete</span></button>` : ''}`;
+
+/* Who a page belongs to, above its title (run 4, plan A5): "MY MOVE" on my own move and on Add / Edit
+ * move, "{NAME}'S MOVE" on another dancer's, "DICTIONARY ENTRY" on a trick. Plain text, not focusable
+ * (the username inside another dancer's chip is the one link). */
+const atGlyph = raw('<img class="eyebrow-icon" src="assets/figma/at-icon.svg" alt="" width="17" height="14">');
+const eyebrow = (kind, inner = '') => html`<span class="eyebrow-chip is-${kind}">${kind === 'mine'
+  ? html`${atGlyph}<span>My move</span>`
+  : kind === 'dict' ? html`${bookIcon}<span>Dictionary entry</span>` : inner}</span>`;
+
+/* "In the dictionary as Fireman Spin" or "Not in the dictionary", with the book on an ice disc. The
+ * move page, Add move and Edit move share it (plan C4); the action after it (Change / Link) is the
+ * caller's. */
+const dictState = (linked) => html`<span class="dict-disc" aria-hidden="true">${bookIcon}</span>${linked
+  ? html`<span>In the dictionary as <a class="dict-trick" href="#/dictionary/${linked.id}">${linked.name}</a></span>`
+  : html`<span class="muted">Not in the dictionary</span>`}`;
 
 /* A move page is the same page for everybody, built around one frame for its photos and videos:
  * the name above it, and everything else about the move listed under it as its attributes. The
@@ -1652,7 +1786,11 @@ async function viewMove(id) {
     ? html`<button type="button" class="attr-add" data-edit-field="${field}" aria-label="Add ${label}">${plusIcon}</button>`
     : html`<span class="attr-none">—</span>`);
   const chipsOf = (items) => html`<div class="chips">${items.map((t) => partChip({ text: t, count: 1 }))}</div>`;
-  const inCollections = move.categoryIds.filter((cid) => names.has(cid));
+  /* Current goals is Home's list, not a collection (plan K5): on my move it is the "✓ Current goal"
+   * chip above the name, linking to Home, and it is left out of the Collections chips. */
+  const goalsCat = cats.find((c) => c.isDefault && c.userId === move.userId) ?? null;
+  const isGoal = mine && !!goalsCat && move.categoryIds.includes(goalsCat.id);
+  const inCollections = move.categoryIds.filter((cid) => names.has(cid) && cid !== goalsCat?.id);
   const attrs = [
     { field: 'entries', label: 'Entries', value: move.entries.length ? chipsOf(move.entries) : '' },
     { field: 'exits', label: 'Exits', value: move.exits.length ? chipsOf(move.exits) : '' },
@@ -1708,25 +1846,39 @@ async function viewMove(id) {
     <div class="page-bar">
       ${backLink(mine ? backTo('#/moves') : `#/user/${move.userId}`, mine ? 'Back' : `${ownerName}'s profile`)}
       ${mine
-        ? html`<a class="icon-btn" href="#/move/${move.id}/edit" aria-label="Edit ${move.name}">${pencilIcon}</a>`
+        ? html`<a class="btn small edit-move" href="#/move/${move.id}/edit">${pencilIcon}<span>Edit move</span></a>`
         : html`<button type="button" class="btn small primary" id="copy"
 >${plusIcon}<span>Save to my moves</span></button>`}
     </div>
 
     <header class="move-hero">
-      <div class="move-title-line">
-        <h1>${move.name}</h1>
-        ${entry ? html`<a class="dict-icon-link" href="#/dictionary/${entry.id}"
-
-          aria-label="Open ${entry.name} in the dictionary">${dictIcon}</a>` : ''}
+      <p class="eyebrow-line">${mine ? eyebrow('mine') : eyebrow('other',
+        html`<span><a href="#/user/${move.userId}">${ownerName}</a>’s move</span>`)}${isGoal
+        ? html`<a class="chip is-on goal-chip" href="#/">${checkIcon}<span>Current goal</span></a>` : ''}</p>
+      <h1>${move.name}</h1>
+      <div class="dict-line">
+        <span class="dict-state">${dictState(entry)}</span>
+        ${mine ? html`<button type="button" class="btn-text" id="dict-change"
+          aria-label="${entry ? 'Change' : 'Link'} the dictionary trick for ${move.name}">${entry ? 'Change' : 'Link'}</button>` : ''}
       </div>
-      ${mine ? '' : html`<p class="move-byline">by <a class="quiet-link" href="#/user/${move.userId}">${ownerName}</a></p>`}
-      ${mine ? diffPicker(move.difficulty) : diffBars(move.difficulty, move.name)}
-      ${mine && !statusHidden ? html`<div class="status-line">
-        ${statusSelect(move)}
-        <button type="button" class="meter-x" id="status-hide"
-          aria-label="Hide the status on this move">${crossIcon}</button>
-      </div>` : ''}
+      <div class="move-ctls">
+        ${mine && !statusHidden ? html`<section class="move-ctl" aria-labelledby="status-label">
+          <div class="ctl-head">
+            <span class="ctl-label" id="status-label">Status</span>
+            ${saveStamp(`status:${move.id}`)}
+            <button type="button" class="meter-x ctl-hide" id="status-hide"
+              aria-label="Hide the status on this page">${crossIcon}</button>
+          </div>
+          ${statusSelect(move, 'status-label')}
+        </section>` : ''}
+        <section class="move-ctl" aria-labelledby="diff-label">
+          <div class="ctl-head">
+            <span class="ctl-label" id="diff-label">${mine ? 'How hard for you' : 'How hard for them'}</span>
+            ${mine ? saveStamp(`diff:${move.id}`) : ''}
+          </div>
+          ${mine ? diffPicker(move.difficulty) : diffBars(move.difficulty, move.name)}
+        </section>
+      </div>
     </header>
 
     <section class="move-media" aria-label="Photos and videos">
@@ -1776,28 +1928,11 @@ async function viewMove(id) {
     setMediaPlaceholderHidden(move.id);
     route({ keepScroll: true });
   });
-  /* The book beside the name opens the trick on a click. On your own move, a right-click - or a long
-   * press on a phone - opens the overlay that changes or removes the link instead. */
-  const book = $('.move-title-line .dict-icon-link');
-  if (mine && book) {
-    const openLink = () => attempt(async () => {
-      if (await moveFieldDialog(move, 'dict')) await route({ keepScroll: true });
-    });
-    book.addEventListener('contextmenu', (e) => { e.preventDefault(); openLink(); });
-    let pressTimer = 0;
-    let pressed = false;
-    book.addEventListener('pointerdown', (e) => {
-      if (e.pointerType === 'mouse') return;
-      pressed = false;
-      pressTimer = setTimeout(() => { pressed = true; openLink(); }, 500);
-    });
-    const cancelPress = () => clearTimeout(pressTimer);
-    book.addEventListener('pointerup', cancelPress);
-    book.addEventListener('pointercancel', cancelPress);
-    book.addEventListener('pointerleave', cancelPress);
-    /* The tap that ends a long press must not also follow the link. */
-    book.addEventListener('click', (e) => { if (pressed) { e.preventDefault(); pressed = false; } });
-  }
+  /* The dictionary link is changed from the worded "Change" / "Link" after it, in one tap (plan C4,
+   * K7: the book's long-press and right-click went with the book). */
+  $('#dict-change')?.addEventListener('click', () => attempt(async () => {
+    if (await moveFieldDialog(move, 'dict')) await route({ keepScroll: true });
+  }));
 
   /* Every field on your own move is edited in its own small overlay, without leaving the page. */
   $$('[data-edit-field]').forEach((btn) => btn.addEventListener('click', () => attempt(async () => {
@@ -1814,13 +1949,20 @@ async function viewMove(id) {
     route({ keepScroll: true });
   });
 
-  /* The dashes are the difficulty control on your own move: a tap writes it straight away. */
-  $$('#diff-picker [data-diff]').forEach((btn) => btn.addEventListener('click', () => attempt(async () => {
+  /* The dashes are the difficulty control on your own move: a tap shows the level at once and writes
+   * it straight away, with the row's save stamp as the only feedback (plan A3). A failed save puts
+   * the old level back. */
+  const picker = $('#diff-picker');
+  $$('#diff-picker [data-diff]').forEach((btn) => btn.addEventListener('click', async () => {
     const level = Number(btn.dataset.diff);
-    if (level === (levelOf(move.difficulty) ?? 0)) return;
-    await store.saveMove({ ...move, status: undefined, difficulty: level || null });
-    route({ keepScroll: true });
-  })));
+    const was = levelOf(move.difficulty) ?? 0;
+    if (level === was) return;
+    setMeterEdit(picker, level);
+    const ok = await stamped(`diff:${move.id}`,
+      () => store.saveMove({ ...move, status: undefined, difficulty: level || null }));
+    if (ok) await route({ keepScroll: true });
+    else setMeterEdit(picker, was);
+  }));
 
   wireMedia({ parent: { moveId: move.id }, rows: media, refresh: () => route({ keepScroll: true }) });
 }
@@ -1883,7 +2025,8 @@ async function moveFieldDialog(move, field) {
         placeholder="Grip, cues, what to work on next">${move.notes}</textarea>`
     : html`
       <div class="check-chips" id="move-cats" role="group" aria-labelledby="move-field-title">
-        ${cats.map((c) => collectionChip(c, move.categoryIds.includes(c.id), me))}
+        ${goalCheckRow(cats, move.categoryIds)}
+        ${cats.filter((c) => !c.isDefault).map((c) => collectionChip(c, move.categoryIds.includes(c.id), me))}
         <button type="button" class="add-chip" id="cat-new" aria-haspopup="dialog">${plusIcon}<span>New</span></button>
       </div>`;
 
@@ -2068,6 +2211,16 @@ const collectionChip = (c, checked, me) => html`<label class="check-chip">
     ? html`<small class="check-chip-note">shared</small>` : ''}</span>
 </label>`;
 
+/* Current goals is not offered as a collection chip (plan K5): it is its own check row, "Add to
+ * Current goals on Home". It is still a `cat` checkbox underneath, so saving works as before. */
+const goalCheckRow = (cats, checkedIds) => {
+  const goals = cats.find((c) => c.isDefault);
+  return goals ? html`<label class="check-row goal-check">
+    <input type="checkbox" name="cat" value="${goals.id}" ${checkedIds.includes(goals.id) ? raw('checked') : ''}>
+    <span>Add to Current goals on Home</span>
+  </label>` : '';
+};
+
 async function viewMoveForm(id, query) {
   const me = store.currentUser();
   let move = null;
@@ -2099,7 +2252,7 @@ async function viewMoveForm(id, query) {
     <div class="page-bar">
       ${backLink(backHref, 'Cancel')}
     </div>
-    <div class="page-head"><div><h1>${move ? 'Edit move' : 'New move'}</h1>
+    <div class="page-head"><div><p class="eyebrow-line">${eyebrow('mine')}</p><h1>${move ? 'Edit move' : 'New move'}</h1>
       ${move ? '' : html`<p class="lede">Only the name is needed. Add the rest now or later.</p>`}</div></div>
 
     <form class="form move-form" id="move-form" novalidate>
@@ -2141,28 +2294,19 @@ async function viewMoveForm(id, query) {
             <span>Show the status on the move page <span class="muted">You hid it there</span></span>
           </label>` : ''}
         </div>
+        ${goalCheckRow(cats, m.categoryIds)}
         <fieldset class="field">
           <legend class="label">How hard is it for you?</legend>
-          <div class="meter-pick">
-            <div class="diff-pick" role="radiogroup" aria-label="How hard is it for you?">
-              ${store.DIFFICULTIES.map((d) => html`<label class="diff-opt">
-                <input type="radio" name="difficulty" value="${d.value}" ${d.value === level ? raw('checked') : ''}
-                  aria-label="${d.label}, ${d.value} of 5">
-                <span aria-hidden="true"></span>
-              </label>`)}
-            </div>
-            <span class="meter-word${level ? '' : ' is-unrated'}" id="diff-label">${levelWord(level)}</span>
-            <button type="button" class="meter-x diff-clear" id="diff-clear" aria-label="Clear how hard it is" ${level ? '' : raw('hidden')}>${crossIcon}</button>
-          </div>
+          ${meterEdit(level, { radios: true, id: 'form-diff' })}
         </fieldset>
       </section>
 
       <h2 class="subhead form-subhead" id="details-head">Details · optional</h2>
       <section class="form-card" aria-labelledby="details-head">
+        <p class="field-help tags-help" id="tags-help">Press Enter or comma to add each one.</p>
         ${['entries', 'exits', 'combos'].map((k) => html`<div class="field">
           <span class="label" id="${k}-label">${k[0].toUpperCase() + k.slice(1)}</span>
-          <div class="tag-input" id="f-${k}" role="group" aria-labelledby="${k}-label" aria-describedby="${k}-help"></div>
-          <p class="field-help" id="${k}-help">Press Enter or comma to add each one.</p>
+          <div class="tag-input" id="f-${k}" role="group" aria-labelledby="${k}-label" aria-describedby="tags-help"></div>
         </div>`)}
         <label class="field" for="notes-text">
           <span class="label">Notes</span>
@@ -2176,7 +2320,7 @@ async function viewMoveForm(id, query) {
         <div class="field">
           <span class="label" id="cats-label">Collections</span>
           <div class="check-chips" id="move-cats" role="group" aria-labelledby="cats-label">
-            ${cats.map((c) => collectionChip(c, m.categoryIds.includes(c.id), me))}
+            ${cats.filter((c) => !c.isDefault).map((c) => collectionChip(c, m.categoryIds.includes(c.id), me))}
             <button type="button" class="add-chip" id="cat-new" aria-haspopup="dialog">${plusIcon}<span>New</span></button>
           </div>
         </div>
@@ -2248,20 +2392,15 @@ async function viewMoveForm(id, query) {
   });
 
   /* No bar is chosen on a new move ("Not rated"). Once one is, the small x takes it back to not rated. */
-  const diffLabel = $('#diff-label');
-  const diffClear = $('#diff-clear');
-  $$('input[name="difficulty"]').forEach((r) => r.addEventListener('change', () => {
-    diffLabel.textContent = store.difficultyLabel(r.value);
-    diffLabel.classList.remove('is-unrated');
-    diffClear.hidden = false;
+  const formDiff = $('#form-diff');
+  $$('input[name="difficulty"]', formDiff).forEach((r) => r.addEventListener('change', () => {
+    setMeterEdit(formDiff, Number(r.value));
   }));
-  diffClear.addEventListener('click', () => {
-    $$('input[name="difficulty"]').forEach((r) => { r.checked = false; });
-    diffLabel.textContent = levelWord(null);
-    diffLabel.classList.add('is-unrated');
-    diffClear.hidden = true;
+  $('[data-meter-clear]', formDiff).addEventListener('click', () => {
+    $$('input[name="difficulty"]', formDiff).forEach((r) => { r.checked = false; });
+    setMeterEdit(formDiff, 0);
     markDirty();
-    $('input[name="difficulty"]').focus();
+    $('input[name="difficulty"]', formDiff).focus();
   });
 
   /* The + makes a collection straight away and ticks it, so the move lands in it on save. */
@@ -2286,7 +2425,7 @@ async function viewMoveForm(id, query) {
   const dictSelect = $('#dict-select');
   const dictPicker = $('#dict-picker');
   const dictChange = $('#dict-change');
-  const dictState = $('#dict-state');
+  const dictStateEl = $('#dict-state');
   const suggestRow = $('#suggest-row');
   let autoLinked = false;
 
@@ -2301,9 +2440,7 @@ async function viewMoveForm(id, query) {
       autoLinked = false;
     }
     const linked = entries.find((e) => e.id === dictSelect.value) ?? null;
-    dictState.innerHTML = String(linked
-      ? html`${bookIcon}<span>In the dictionary as <a class="quiet-link" href="#/dictionary/${linked.id}">${linked.name}</a></span>`
-      : html`${bookIcon}<span class="muted">Not in the dictionary</span>`);
+    dictStateEl.innerHTML = String(dictState(linked));
     dictChange.textContent = dictPicker.hidden ? (linked ? 'Change' : 'Link') : 'Done';
     suggestRow.hidden = !(typed && !dictSelect.value && !match);
   };
@@ -2853,8 +2990,10 @@ function appendCollectionPill(cat) {
 async function viewCollection(id) {
   const cat = await store.getCategory(id);
   if (!cat) return notFound('That collection does not exist, or it belongs to a private account.');
-  setTitle(cat.name);
   const me = store.currentUser();
+  /* Current goals is Home's list, not a second screen (plan K5): its old address opens Home. */
+  if (cat.isDefault && cat.userId === me.id) { location.replace('#/'); return; }
+  setTitle(cat.name);
   const mine = cat.userId === me.id;
   const shared = Boolean(cat.isShared);
   const [owner, access] = await Promise.all([store.userById(cat.userId), store.categoryAccess(cat.id)]);
@@ -3228,7 +3367,7 @@ function levelSection(entry) {
   if (!store.levelsEnabled()) return '';
   /* Below LEVEL_MIN_VOTES a trick shows no level, so the heading says how far it is from one -
    * a vote then visibly counts instead of leaving a bare "Unrated" (owner: "level ratings don't work"). */
-  const head = (lead, total = 0) => html`<summary><span class="level-fold-title">Level</span>
+  const head = (lead, total = 0) => html`<summary><span class="level-fold-title">Community level</span>
       <span class="level-fold-lead">${lead ? store.levelLabel(lead)
         : total ? `Unrated · ${total} of ${store.LEVEL_MIN_VOTES} votes` : 'Unrated'}</span>
       <span class="level-fold-chev" aria-hidden="true">${chevronIcon}</span></summary>`;
@@ -3245,12 +3384,13 @@ function levelSection(entry) {
   /* Open by default (owner, 2026-12-01), so the vote is right there and stays in view after it saves. */
   return html`<details class="level-fold" open>${head(lead, total)}
     <div class="level-fold-body">
+      <p class="level-intro">Tap the level most dancers would need for it.</p>
       <fieldset class="level-pick">
-        <legend class="sr-only">Your level for ${entry.name}</legend>
+        <legend class="sr-only">Your vote for the community level of ${entry.name}</legend>
         ${store.LEVELS.map((l) => html`<label class="level-row${mine === l.value ? ' is-mine' : ''}">
           <input type="radio" name="level" value="${l.value}" data-level="${l.value}"
             ${mine === l.value ? raw('checked') : ''}>
-          <span class="level-name">${l.label}</span>
+          <span class="level-name">${l.label}${mine === l.value ? html` <span class="vote-tag">Your vote</span>` : ''}</span>
           <span class="level-track"><span class="level-fill level-${l.value}"
             style="width:${total ? percents[l.value] : 0}%"></span></span>
           <span class="level-pct">${total ? `${percents[l.value]}%` : ''}</span>
@@ -3307,8 +3447,8 @@ async function viewEntry(id) {
   const chipsOf = (items) => html`<div class="chips">${items.map((it) => partChip(it))}</div>`;
   const none = html`<span class="attr-none">—</span>`;
 
-  /* The same frame a move page has: one 4:3 stage with the rest as thumbnails, or a small box to add
-   * the first photo or video. */
+  /* Photos and videos from dancers: the stage with the rest as thumbnails. Empty, it is one compact
+   * row rather than the big box a move page has, so the trick page does not look like my move (EV-1). */
   const first = media[0];
   const frame = mediaNote
     ? html`<div class="media-stage is-empty"><p class="media-stage-note">${mediaNote}</p></div>`
@@ -3327,69 +3467,84 @@ async function viewEntry(id) {
         <button type="button" class="media-thumb media-thumb-add" id="media-add"
           aria-label="Add photos or videos">${plusIcon}</button>
       </div>`
-    : html`<button type="button" class="media-stage is-empty" id="media-add" aria-label="Add photos or videos">
-        <span class="cam-plus" aria-hidden="true">${cameraIcon}${plusIcon}</span></button>`;
+    : html`<div class="media-none">${cameraIcon}<span class="muted">No photos or videos yet</span>
+        <button type="button" class="btn small" id="media-add">${plusIcon}<span>Add</span></button></div>`;
+
+  /* The one part of the page that is mine: my own move for this trick, or the way to make one (A5). */
+  const statusLabel = (v) => (store.STATUSES.find((st) => st.value === v) ?? store.STATUSES[0]).label;
+  const yourMove = linked ? html`
+    <section class="your-move" aria-labelledby="your-move-h">
+      <h2 id="your-move-h">Your move</h2>
+      <p>You log it as <b>${linked.name}</b></p>
+      <p class="your-move-facts">${diffMeter(linked.difficulty)}<span>${statusLabel(linked.status)}</span></p>
+      <a class="btn" href="#/move/${linked.id}">See in my moves</a>
+    </section>` : html`
+    <section class="your-move" aria-labelledby="your-move-h">
+      <h2 id="your-move-h">Not in your moves yet</h2>
+      <a class="btn primary" href="#/move/new?entry=${entry.id}">${plusIcon}<span>Add to my moves</span></a>
+    </section>`;
 
   show(html`
     <div class="page-bar">
       ${backLink('#/dictionary', 'Pole dictionary')}
     </div>
     <article class="entry">
-      <header class="move-hero entry-hero-plain">
-        <div class="entry-top">
-          <div class="entry-top-main">
-            <div class="move-title-line">
-              <h1>${entry.name}</h1>
-              ${linked
-                ? html`<a class="dict-icon-link mine-icon-link" href="#/move/${linked.id}"
- aria-label="See ${entry.name} in my moves">${arrowOutIcon}</a>`
-                : html`<a class="dict-icon-link mine-icon-link" href="#/move/new?entry=${entry.id}"
- aria-label="Add ${entry.name} to my moves">${plusIcon}</a>`}
-              <button type="button" class="icon-btn plain title-edit" data-request-field="name"
-
-                aria-label="${me.isAdmin ? `Rename ${entry.name}` : `Suggest a new name for ${entry.name}`}">${pencilIcon}</button>
-              ${entry.status === 'pending' ? html`<span class="tag">Pending review</span>` : ''}
-            </div>
-            <p class="entry-level">${lead
-              ? html`<span class="badge sm level-${lead}">${store.levelLabel(lead)}</span>`
-              : html`<span class="muted">Unrated</span>`}${entry.submittedBy === me.id ? html`<span class="muted">You contributed it</span>` : ''}</p>
-          </div>
-          ${used ? html`<div class="entry-loggers">${loggerRow(loggers)}</div>` : ''}
-        </div>
+      <header class="move-hero entry-titlebar">
+        <p class="eyebrow-line">${eyebrow('dict')}${entry.status === 'pending' ? html`<span class="tag">Pending review</span>` : ''}</p>
+        <h1>${entry.name}</h1>
       </header>
 
-      <section class="move-media" aria-label="Photos and videos">
+      <div class="trick-facts">
+        <div class="entry-community">
+          <p class="entry-level">${lead
+            ? html`<span class="badge sm level-${lead}">${store.levelLabel(lead)}</span>`
+            : html`<span class="muted">Unrated</span>`}${used ? html`<span aria-hidden="true">Logged by ${plural(used, 'dancer')}</span>` : ''}</p>
+          ${used ? html`<div class="entry-loggers">${loggerRow(loggers)}</div>` : ''}
+          ${entry.submittedBy === me.id ? html`<p class="muted entry-mine-note">You contributed it</p>` : ''}
+          <dl class="detail-list entry-aka">
+            <div class="detail-row">
+              <dt>Also known as</dt>
+              <dd><div class="chips">${aliases.map((a) => html`<span class="chip alias-chip">${a.alias}${(a.addedBy === me.id || me.isAdmin)
+                ? html`<button type="button" class="chip-x" data-drop-alias="${a.id}"
+                    aria-label="Remove the name ${a.alias}">${crossIcon}</button>` : ''}</span>`)}${aliasesOn
+                ? html`<button type="button" class="attr-add" id="alias-add" aria-label="Add another name">${plusIcon}</button>`
+                : aliases.length ? '' : none}</div></dd>
+            </div>
+          </dl>
+        </div>
+        ${yourMove}
+      </div>
+
+      <section class="entry-section" aria-labelledby="log-h">
+        <h2 id="log-h">What dancers log</h2>
+        <p class="entry-section-note">Entries, exits and combos from every dancer who logs ${entry.name}.</p>
+        <dl class="detail-list">
+          ${[['entries', 'Entries'], ['exits', 'Exits'], ['combos', 'Combos']].map(([field, label]) => html`<div class="detail-row">
+            <dt>${label}</dt>
+            <dd>${partsNote && field === 'entries' ? html`<span class="muted">${partsNote}</span>`
+              : parts[field].length ? chipsOf(parts[field])
+              : me.isAdmin ? none : ''}</dd>
+            ${me.isAdmin || (partsNote && field === 'entries') ? '' : html`<button type="button" class="btn-text row-suggest"
+              data-request-field="${field}" aria-label="Suggest ${label.toLowerCase()} for ${entry.name}">Suggest</button>`}
+          </div>`)}
+        </dl>
+      </section>
+
+      <section class="entry-section move-media" aria-labelledby="media-h">
+        <h2 id="media-h">Photos &amp; videos from dancers</h2>
         <input type="file" id="media-file" accept="image/*,video/*" multiple hidden>
         ${frame}
       </section>
 
-      <dl class="detail-list">
-        <div class="detail-row">
-          <dt>Also known as</dt>
-          <dd><div class="chips">${aliases.map((a) => html`<span class="chip alias-chip">${a.alias}${(a.addedBy === me.id || me.isAdmin)
-            ? html`<button type="button" class="chip-x" data-drop-alias="${a.id}"
-                aria-label="Remove the name ${a.alias}">${crossIcon}</button>` : ''}</span>`)}${aliasesOn
-            ? html`<button type="button" class="attr-add" id="alias-add" aria-label="Add another name">${plusIcon}</button>`
-            : aliases.length ? '' : none}</div></dd>
-        </div>
-        ${[['entries', 'Entries'], ['exits', 'Exits'], ['combos', 'Combos']].map(([field, label]) => html`<div class="detail-row">
-          <dt>${label}</dt>
-          <dd>${partsNote && field === 'entries' ? html`<span class="muted">${partsNote}</span>`
-            : parts[field].length ? chipsOf(parts[field])
-            : me.isAdmin ? none
-            : html`<button type="button" class="attr-add" data-request-field="${field}"
-                aria-label="Suggest ${label.toLowerCase()}">${plusIcon}</button>`}</dd>
-          ${parts[field].length && !me.isAdmin ? html`<button type="button" class="icon-btn plain row-edit"
-            data-request-field="${field}"
-            aria-label="Suggest a change to ${label.toLowerCase()}">${pencilIcon}</button>` : ''}
-        </div>`)}
-      </dl>
-
       ${levelSection(entry)}
+
+      <section class="entry-section entry-changes" aria-labelledby="changes-h">
+        <h2 id="changes-h">${me.isAdmin ? 'Change the dictionary entry' : 'Suggest a change'}</h2>
+        <p class="entry-section-note">Changes here are seen by every dancer.</p>
+        <button type="button" class="btn-text" data-request-field="name">${me.isAdmin ? 'Rename for everyone' : 'Suggest a new name'}</button>
+        ${me.isAdmin ? html`<button type="button" class="btn-text danger" id="entry-delete">${trashIcon}<span>Delete trick from the dictionary</span></button>` : ''}
+      </section>
     </article>
-    ${me.isAdmin ? html`<div class="danger-line">
-      <button type="button" class="btn-text danger" id="entry-delete">${trashIcon}<span>Delete trick</span></button>
-    </div>` : ''}
     <dialog class="sheet field-sheet" id="alias-dialog" aria-labelledby="alias-title">
       <div class="sheet-head">
       <h2 id="alias-title">Another name for ${entry.name}</h2>

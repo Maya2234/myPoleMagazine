@@ -38,4 +38,6 @@ Keep it lean: don't re-test what `npm run check` covers, don't log separate bugs
 ## Rules
 - Never edit code, CSS, tests or SQL, even for a one-character fix. Write it up instead.
 - One bug per row, with steps someone else can repeat.
-- If the app shows the login screen, stop and report that the owner needs to sign in.
+- **If the real app shows the login screen** (changed in run 3: it used to say stop), don't sign in: use the mock app at `http://localhost:8765` (see the brief's "Testing on the real app"), say in your report that you did, and mark anything that needs real data as "needs real DB" rather than failing it.
+- **Small steps, written as you go** (added after run 1, written into this file 2026-12-02). Read big files (`js/app.js`, `css/style.css`) in chunks, make small focused edits, and create your output file early, adding to it section by section, so a stall never loses the work.
+- **The owner's rulings in the brief override the plan and your defaults.** Read the latest "Owner direction" and "Owner rulings" sections before starting, and never count an owner decision (for example no hover tooltips, no toasts after saves) as a defect to fix.

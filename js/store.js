@@ -791,7 +791,9 @@ export async function copyToMine(moveId) {
   const mine = await listMoves(me.id);
   const existing = mine.find((m) => (linked && m.dictEntryId === linked) || sameText(m.name, source.name));
   if (existing) return { move: existing, existed: true };
-  const move = await saveMove({ name: source.name, status: 'goal', difficulty: 3, dictEntryId: linked });
+  /* Not rated: how hard it is for me is mine to say, not a copy of theirs or a made-up 3 (run 4,
+   * K8). saveMove() still falls back to 3 until supabase/difficulty-optional.sql has been run. */
+  const move = await saveMove({ name: source.name, status: 'goal', difficulty: null, dictEntryId: linked });
 
   /* It was saved as a goal, so it belongs on the home page too. */
   const goals = await goalsCategory(me.id);

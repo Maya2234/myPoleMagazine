@@ -95,6 +95,7 @@
   --win-off: 5px;
   --shadow-win: var(--win-off) var(--win-off) 0 0 var(--win-shadow);
   --shadow-lift: 3px 3px 0 0 var(--win-shadow);
+  --shadow-key: 2px 2px 0 0 var(--win-shadow);
   --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 24px; --sp-6: 32px;
 
   --radius: 8px;
@@ -3162,7 +3163,7 @@ body.on-home #app { max-width: none; padding: 0; }
 }
 .home-side { padding: 20px; display: grid; gap: 18px; }
 .home-hi {
-  margin: 0; color: var(--deep); font: 600 20px/1.2 var(--sans); text-transform: uppercase;
+  margin: 0; color: var(--deep); font: 700 20px/1.2 var(--sans); text-transform: uppercase;
   overflow-wrap: anywhere;
 }
 html[data-theme="dark"] .home-hi { color: var(--accent-strong); }
@@ -3258,7 +3259,7 @@ html[data-theme="dark"] .home-stat-num { color: var(--accent-strong); }
   .home-avatar .avatar-letter { font-size: 22px; }
   .home-hi { grid-column: 2; align-self: end; }
   .home-hi-count { display: block; grid-column: 2; align-self: start; font-size: 14px; color: var(--ink); }
-  .home-hi-count b { color: var(--deep); font: 600 20px/1 var(--sans); }
+  .home-hi-count b { color: var(--deep); font: 700 20px/1 var(--sans); }
   html[data-theme="dark"] .home-hi-count b { color: var(--accent-strong); }
   .home-below { display: grid; justify-items: center; gap: 10px; padding: 16px 0 8px; }
   .home-below .home-sticker img { width: 180px; }
@@ -3535,3 +3536,375 @@ input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; a
 .media-empty-wrap .media-empty-hide:hover, .media-empty-wrap .media-empty-hide:focus-visible { background: var(--accent-soft); }
 .show-again { margin-top: 10px; font-size: 14px; }
 .show-again .muted { font-size: 13px; }
+
+/* ======================================================================================
+   Run 4 (design plan, with the owner's rulings K1-K8): Norman's principles.
+   ====================================================================================== */
+
+/* A1. A read-only meter is a picture: flat, no outline, no shadow, nothing to press. */
+.meter { cursor: default; }
+
+/* A2. The editable meter: the same ice box with an ink outline and the 2 px key shadow (K4), five
+   44 x 44 targets, and the word with its clear-x after the box as one unit. */
+.meter-edit { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; max-width: 100%; }
+.meter-edit .meter-box {
+  width: auto; height: 46px; gap: 0; padding: 0 4px; position: relative;
+  border: 1px solid var(--win-border); box-shadow: var(--shadow-key);
+}
+.meter-edit .meter-box .meter-hit {
+  position: relative; display: grid; place-items: center; width: 44px; height: 44px; margin: 0; padding: 0;
+  border: 0; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+.meter-edit .meter-box .meter-hit input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.meter-edit .meter-dash { width: 30px; height: 8px; border-radius: 3px; }
+.meter-edit .meter-box .meter-hit:focus-visible { outline: none; }
+.meter-edit .meter-box:has(.meter-hit:active) { box-shadow: none; }
+.meter-edit .meter-box .meter-hit:active .meter-dash { transform: translate(1px, 1px); }
+@media (hover: hover) {
+  .meter-edit .meter-box:hover .meter-hit .meter-dash { box-shadow: none; }
+  .meter-edit .meter-box .meter-hit:hover .meter-dash,
+  .meter-edit .meter-box .meter-hit:has(~ .meter-hit:hover) .meter-dash { box-shadow: inset 0 0 0 1px var(--deep); }
+}
+.meter-value { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.meter-edit .meter-word { font-size: 14px; font-weight: 600; }
+.meter-edit .meter-word.is-unrated { color: var(--accent-strong); }
+.form .meter-edit { display: inline-flex; }
+@media (max-width: 700px) {
+  .meter-edit, .form .meter-edit { flex-direction: column; align-items: flex-start; }
+}
+@media (prefers-reduced-motion: reduce) { .meter-edit .meter-box .meter-hit:active .meter-dash { transform: none; } }
+
+/* A3. The save stamp: one quiet line beside a control that saves on its own. Fixed height, so
+   nothing moves when it changes. */
+.save-stamp {
+  display: inline-flex; align-items: center; gap: 4px; min-height: 16px;
+  color: var(--muted); font: 400 12px/16px var(--sans); transition: opacity .3s ease;
+}
+.save-stamp svg { width: 12px; height: 12px; flex: none; color: var(--accent-strong); }
+.save-stamp.is-saved { color: var(--ink); font-weight: 600; }
+.save-stamp.is-error { color: var(--danger); font-weight: 600; }
+.save-stamp.is-error b { font-weight: 700; }
+.save-stamp.is-fading { opacity: 0; }
+@media (prefers-reduced-motion: reduce) { .save-stamp { transition: none; } }
+
+/* A5. Who a page belongs to: the eyebrow chip above the title. */
+.eyebrow-line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 8px; }
+.eyebrow-chip {
+  display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 8px;
+  border-radius: var(--radius-inner); color: var(--on-tint);
+  font: 600 11px/1 var(--sans); letter-spacing: .06em; text-transform: uppercase;
+}
+.eyebrow-chip svg, .eyebrow-chip .eyebrow-icon { width: auto; height: 14px; flex: none; }
+.eyebrow-chip.is-mine { background: var(--accent-soft); }
+.eyebrow-chip.is-dict { background: var(--ice); }
+.eyebrow-chip.is-other { background: var(--surface); border: 1px solid var(--win-border); color: var(--ink); }
+.eyebrow-chip.is-other a { color: inherit; text-underline-offset: 2px; }
+.goal-chip { position: relative; min-height: 24px; gap: 4px; font-size: 12px; font-weight: 600; text-decoration: none; }
+.goal-chip svg { width: 12px; height: 12px; }
+.goal-chip::after { inset: -10px -4px; }
+.page-head .eyebrow-line { margin-bottom: 6px; }
+
+/* C. The move page: the dictionary line, then the Status and How-hard rows. */
+.move-hero { gap: 10px; }
+.move-hero h1 { margin: 0; overflow-wrap: anywhere; }
+.move-hero .dict-line { margin-top: 0; justify-content: flex-start; min-height: 44px; }
+.dict-disc {
+  display: inline-grid; place-items: center; width: 24px; height: 24px; flex: none;
+  border-radius: 50%; background: var(--ice); color: var(--on-tint);
+}
+.dict-state .dict-disc svg { width: 14px; height: 14px; color: var(--on-tint); }
+.dict-state { flex-wrap: wrap; }
+.dict-trick { color: var(--ink); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--accent); }
+.dict-trick:hover { color: var(--accent-strong); }
+.move-ctls { display: grid; gap: 0; }
+.move-ctl { display: grid; gap: 8px; justify-items: start; padding: 12px 0; border-top: 1px solid var(--line); }
+.ctl-head { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 24px; }
+.ctl-label { color: var(--muted); font: 600 11px/1.3 var(--sans); letter-spacing: .06em; text-transform: uppercase; }
+.ctl-head .ctl-hide { margin-left: auto; opacity: 1; }
+.move-ctl .meter-pick { margin-top: 0; }
+@media (min-width: 960px) {
+  .move-ctls { grid-template-columns: auto minmax(0, 1fr); column-gap: 40px; }
+  .move-ctls > .move-ctl:only-child { grid-column: 1 / -1; }
+}
+.edit-move { gap: 6px; }
+.edit-move svg { width: 16px; height: 16px; }
+
+/* B. Add / Edit move: one tag hint for the three fields, and the goal check row. */
+.tags-help { margin: 0 0 4px; }
+.goal-check { min-height: 44px; align-items: center; }
+.check-chips .goal-check { flex-basis: 100%; }
+
+/* E. The Add goal sheet: a row that is saving says "Adding…" in place of its +; a failure says so
+   under the name. The added row takes focus, without a ring (it is not a control). */
+.pick-card .pick-add.is-busy {
+  width: auto; padding: 0 10px; border-radius: var(--radius-pill); border-color: var(--border);
+  color: var(--muted); font: 400 12px/1 var(--sans); white-space: nowrap;
+}
+.pick-error { display: block; margin-top: 2px; color: var(--danger); font: 600 12px/1.3 var(--sans); }
+.pick-row.is-added .pick-card:focus { outline: none; }
+.move-row-colls .goal-chip { min-height: 22px; padding: 0 8px; font-size: 11px; }
+
+/* D. The trick page: the dictionary's facts first, one lilac "Your move" card (the only "mine" block,
+   in the Home goal-row language), then what dancers log, photos, the community level, and the
+   changes that everyone sees, apart at the bottom. The strip stays lilac (owner, K1). */
+.entry-titlebar { margin-bottom: 0; }
+.trick-facts { display: grid; gap: 16px; align-items: start; }
+.entry-community { display: grid; gap: 10px; min-width: 0; }
+.entry-community .entry-level { flex-wrap: wrap; gap: 6px 12px; color: var(--muted); font-size: 14px; }
+.entry-community .entry-loggers { margin: 0; padding: 0; }
+.entry-community .loggers { flex-wrap: wrap; gap: 0; }
+.entry-community .logger {
+  position: relative; display: inline-grid; place-items: center; width: 44px; height: 44px; margin: 0;
+}
+.entry-community .logger .avatar { width: 32px; height: 32px; margin: 0; }
+.entry-community .logger:hover { outline: none; }
+.entry-community .logger:hover .avatar { box-shadow: 0 0 0 2px var(--accent); }
+.entry-community .logger-more { min-width: 44px; height: 32px; margin-left: 6px; font-size: 12px; }
+.entry-mine-note { margin: 0; font-size: 13px; }
+.entry-aka { margin: 0; }
+.your-move {
+  position: relative; display: grid; gap: 8px; justify-items: start; padding: 12px 16px 14px 20px;
+  border: 1px solid var(--win-border); border-radius: var(--radius-card); background: var(--win-tint); color: var(--ink);
+}
+.your-move::before {
+  content: ""; position: absolute; left: 0; top: 8px; bottom: 8px; width: 4px; border-radius: 2px; background: var(--deep);
+}
+.your-move h2 { margin: 0; font: 600 14px/1.3 var(--sans); color: inherit; }
+.your-move h2::before { display: none; }
+.your-move p { margin: 0; font-size: 13px; color: inherit; }
+.your-move-facts { display: flex; align-items: center; gap: 10px; }
+.your-move-facts .meter-word { color: var(--ink); }
+.your-move .btn { min-height: 44px; }
+.entry-section { margin-top: 28px; }
+.entry-section > h2 { margin: 0 0 4px; font: 600 16px/1.3 var(--sans); }
+.entry-section > h2::before { display: none; }
+.entry-section-note { margin: 0 0 12px; color: var(--muted); font-size: 13px; }
+.entry-section .detail-row .row-suggest { align-self: center; }
+.media-none { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; min-height: 44px; }
+.media-none svg:first-child { width: 20px; height: 20px; color: var(--muted); }
+.media-none .btn { margin-left: auto; }
+.media-none .btn svg { width: 14px; height: 14px; }
+.level-intro { margin: 0 0 10px; color: var(--muted); font-size: 13px; }
+.vote-tag {
+  display: block; width: fit-content; margin-top: 3px; padding: 1px 6px; border: 1px solid var(--deep); border-radius: var(--radius-pill);
+  background: var(--surface); color: var(--on-tint); font: 600 10px/1.3 var(--sans); letter-spacing: .04em; text-transform: uppercase;
+  vertical-align: 1px; white-space: nowrap;
+}
+.level-pick .level-row.is-mine .vote-tag { color: var(--ink); }
+.entry-changes { display: grid; justify-items: start; gap: 8px; padding-top: 24px; border-top: 1px solid var(--line); }
+.entry-changes .entry-section-note { margin: 0; }
+.entry-changes .btn-text { padding: 0; }
+.entry-changes .btn-text.danger { margin-top: 8px; }
+@media (min-width: 960px) {
+  .trick-facts { grid-template-columns: minmax(0, 1fr) minmax(280px, 340px); column-gap: 32px; }
+}
+.detail-row:has(.row-suggest) { grid-template-columns: 7.5rem minmax(0, 1fr) auto; align-items: center; }
+.detail-row:has(.row-suggest) dt { padding-top: 0; }
+@media (max-width: 480px) {
+  .detail-row:has(.row-suggest) { grid-template-columns: minmax(0, 1fr) auto; }
+  .detail-row:has(.row-suggest) dt { grid-column: 1; grid-row: 1; }
+  .detail-row:has(.row-suggest) dd { grid-column: 1 / -1; grid-row: 2; }
+  .detail-row:has(.row-suggest) dd:empty { display: none; }
+  .detail-row:has(.row-suggest) .row-suggest { grid-column: 2; grid-row: 1; min-height: 44px; margin: -12px 0; }
+}
+@media (max-width: 700px) { .your-move .btn { justify-self: stretch; justify-content: center; } }
+.entry > .entry-section { margin-top: 0; }
+
+/* A6 (with the owner's K3: Home keeps its bottom bar on desktop, other pages keep the right-hand
+   column). Between 701 and 959 px the bar used to sit in the page flow, below the fold. It now uses
+   the phone rule: fixed at the bottom of the screen, with the page scrolling in the space above it,
+   so the three tools are always in view and never cover a control. */
+@media (min-width: 701px) and (max-width: 959px) {
+  :root { --bar-space: calc(88px + 24px + env(safe-area-inset-bottom)); }
+  html:has(body:not(.signed-out)) { height: 100%; overflow: hidden; }
+  body:not(.signed-out), body:not(.signed-out):not(.on-form) {
+    height: calc(100dvh - var(--bar-space)); overflow-y: auto; overscroll-behavior-y: contain; padding-bottom: 16px;
+  }
+  body.on-form:not(.signed-out) { height: 100dvh; padding-bottom: 0; }
+  .toolbar-wrap {
+    position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom));
+    width: auto; max-width: none; margin: 0;
+  }
+}
+
+/* ---------- Compact phone (owner, 2026-12-02) ----------
+   The owner loves the desktop's lightness and found the phone chunky and squished. Desktop gets that
+   feel from small type, slim bars and one-line rows, so at 700 px and below everything is scaled to
+   the same proportions: thinner window chrome, a slimmer header and tool bar, 36 px controls instead
+   of 44, and goal rows in two slim lines. Text fields keep a 16 px font, because iOS zooms the page
+   into any smaller field. Wider screens are untouched. */
+@media (max-width: 700px) {
+  :root { --win-off: 3px; --radius-win: 6px; }
+
+  /* Header window: 22 px strip, 40 px wordmark row, 40 px tabs (was 28 + 52 + 53). The window still
+     slides up until only the tabs stay pinned, so the sticky top is the strip plus the wordmark row. */
+  body:not(.signed-out) .topbar { top: -63px; width: calc(100% - 16px - var(--win-off)); margin: calc(8px + env(safe-area-inset-top)) 0 0 8px; }
+  body:not(.signed-out) .app-strip { height: 22px; font-size: 11px; padding: 0 10px; }
+  body:not(.signed-out) .brand { height: 40px; padding: 0 10px; }
+  body:not(.signed-out) .brand-mark { height: 27px; }
+  body:not(.signed-out) #nav { min-height: 40px; padding: 3px; }
+  #nav a, #nav a[data-nav="home"], #nav a[data-nav="account"] { min-height: 34px; font-size: 12.5px; }
+  #nav .nav-at { width: 15px; }
+
+  /* Every window and page column sits 8 px from the edges (was 12). */
+  .home, body.on-home #side { width: calc(100% - 16px - var(--win-off)); margin: 8px 0 0 8px; }
+  .home { gap: 8px; }
+  body:not(.signed-out):not(.on-home) #app { width: calc(100% - 16px - var(--win-off)); margin: 8px 0 0 8px; padding: 0 12px 16px; }
+  body:not(.signed-out):not(.on-home) #app::before { height: 24px; margin: 0 -12px 12px; }
+  body:not(.signed-out):not(.on-home) #app::after { left: -7px; top: 3px; width: 92px; height: 19px; }
+  .win-strip { min-height: 24px; }
+  .win-strip .star-strip { left: -7px; top: 2px; width: 92px; }
+  .win-body { padding: 12px; }
+
+  /* Type: headings a step down, so a title is a title and not a banner. */
+  h1, body:not(.signed-out) #app h1 { font-size: 20px; letter-spacing: .05em; }
+  h2 { font-size: 15px; }
+  .sheet h2, .drawer h2, .win-strip h2 { font-size: 17px; }
+  body:not(.signed-out) #app .page-head h1::before, .home-title::before { width: 15px; height: 23px; margin-right: 8px; vertical-align: -4px; }
+  .lede { font-size: 14px; }
+
+  /* Buttons and controls: 36 px (32 for small ones), with 13-14 px labels. */
+  .btn, .home-head .btn { min-height: 36px; padding: 0 14px; font-size: 13.5px; }
+  .btn.small, .btn-sm { min-height: 30px; padding: 0 12px; font-size: 12.5px; }
+  .btn svg { width: 16px; height: 16px; }
+  .icon-btn { width: 36px; height: 36px; }
+  .page-bar { min-height: 36px; margin-bottom: 4px; }
+  .page-back { width: 36px; height: 36px; }
+  .status-pick, .status-pick select { min-height: 34px; height: 34px; font-size: 13px; }
+  .status-pick select { padding: 0 26px 0 28px; }
+  .status-pick::before { left: 11px; }
+  .status-pick::after { right: 10px; }
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea { font-size: 16px; }
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="date"]) { min-height: 42px; padding-top: 8px; padding-bottom: 8px; }
+  .search-box > input[type="search"] { min-height: 40px; }
+  .search-box { margin-bottom: 10px; }
+  .label, legend.label { font-size: 13px; }
+  .field { margin-bottom: 12px; }
+  .chip, .eyebrow-chip { min-height: 22px; }
+  .check-row { min-height: 36px; }
+
+  /* Greeting: one slim line with a 36 px avatar. */
+  .home-side { grid-template-columns: 40px minmax(0, 1fr); column-gap: 10px; padding: 8px 10px; }
+  .home-avatar { width: 40px; background-size: 8px 8px, auto; }
+  .home-avatar .avatar { width: 30px; }
+  .home-avatar .avatar-letter { font-size: 15px; }
+  .home-hi { font-size: 15px; }
+  .home-hi-count { font-size: 12.5px; }
+  .home-hi-count b { font-size: 15px; }
+  .home-head { margin-bottom: 10px; }
+
+  /* Goal rows: two slim lines. Name and × on top; the status pill and the meter with its word on one
+     line underneath (was a 123 px card with the meter stacked over its word). */
+  .goal-list { gap: 6px; }
+  .goal-row { grid-template-columns: 24px minmax(0, 1fr) 32px; row-gap: 4px; column-gap: 4px; padding: 6px 2px 8px 8px; }
+  .goal-grip { width: 24px; height: 32px; }
+  .goal-name a { font-size: 15.5px; }
+  .goal-name .trick-sub, .goal-name small, .goal-name .save-stamp { font-size: 11.5px; }
+  .goal-row .remove-x { width: 32px; height: 32px; }
+  .goal-status { grid-column: 1 / -1; padding-left: 28px; gap: 10px; align-items: center; }
+  .goal-status .status-pick { width: 128px; min-width: 128px; }
+  .goal-meter { grid-column: 1 / -1; grid-row: 2; padding-left: calc(28px + 128px + 10px); align-self: center; }
+  .goal-meter .meter--stack { flex-direction: row; align-items: center; gap: 6px; }
+  .goal-meter .meter-box { height: 22px; }
+
+  /* My moves: tighter rows, smaller collection tiles. */
+  .move-row { padding: 9px 10px 9px 12px; }
+  .move-row-name { font-size: 15px; }
+  .move-row-sub { font-size: 12.5px; }
+  .move-list { gap: 6px; }
+  .coll-tile { min-height: 64px; padding: 8px 10px; }
+  .coll-grid { grid-auto-columns: 112px; }
+  .coll-name { font-size: 13.5px; }
+
+  /* Move page and Add move: slimmer control blocks. The tappable meter keeps its outline and shadow
+     (owner ruling K4) at 36 px, with each dash a 36 px target. */
+  .move-ctl { padding: 8px 0; }
+  .ctl-head { min-height: 20px; margin-bottom: 4px; }
+  .meter-edit .meter-box { height: 36px; }
+  .meter-edit .meter-hit { width: 36px; height: 36px; }
+  .meter-edit, .form .meter-edit { flex-direction: row; align-items: center; gap: 10px; }
+  .dict-line { min-height: 36px; }
+  .eyebrow-line { margin-bottom: 8px; }
+  .media-stage.is-empty { min-height: 64px; padding: 10px 36px; }
+  .detail-list { padding: 2px 12px; }
+  .detail-row { padding: 10px 0; }
+  .form-card { padding: 12px; }
+  .form-bar { padding: 8px 12px calc(8px + env(safe-area-inset-bottom)); margin: 8px -12px 0; }
+  .form-bar .btn { min-height: 40px; }
+
+  /* Trick page. */
+  .logger { width: 36px; height: 36px; }
+  .your-move { padding: 10px 12px; }
+  .your-move .btn { min-height: 38px; }
+
+  /* Sheets and drawers: 44 px rows, 30 px row buttons. */
+  .pick-row { min-height: 44px; padding: 4px 0; }
+  .pick-name { font-size: 15px; }
+  .pick-add, .pick-row.is-added .pick-added { width: 30px; height: 30px; }
+  .pick-row.is-added .pick-added svg { width: 16px; height: 16px; }
+  .sheet > .sheet-head, .sheet > form > .sheet-head:first-child, .pick-sheet > .sheet-head { min-height: 40px; }
+  .sheet-x { width: 38px; height: 38px; }
+  .sheet-x svg { width: 18px; height: 18px; }
+  .drawer-body { padding: 12px 14px calc(14px + env(safe-area-inset-bottom)); }
+
+  /* Tool bar: 52 px, 30 px discs (was 67 px with 40 px discs). The scroll area above it shrinks to match. */
+  :root { --bar-space: calc(52px + 12px + env(safe-area-inset-bottom)); }
+  .toolbar-wrap { left: 8px; right: 8px; bottom: calc(6px + env(safe-area-inset-bottom)); }
+  .toolbar { min-height: 52px; border-radius: var(--radius-win); }
+  .tool { min-height: 50px; gap: 2px; padding: 3px 2px; }
+  .tool-disc { width: 30px; height: 30px; }
+  .tool-disc svg { width: 17px; height: 17px; }
+  .tool-name { font-size: 10.5px; }
+}
+/* Compact phone, part 2: the same scale for rules that are more specific than part 1's. */
+@media (max-width: 700px) {
+  .home-main .win-strip { min-height: 24px; }
+  .meter-edit .meter-box { height: 34px; }
+  .meter-edit .meter-box .meter-hit { width: 34px; height: 34px; }
+  .meter-edit .meter-dash { width: 22px; height: 6px; }
+  .pick-card { min-height: 42px; padding: 4px 20px; gap: 10px; }
+  .pick-card .pick-add { width: 30px; height: 30px; }
+  .pick-card .pick-add svg { width: 16px; height: 16px; }
+  .coll-grid .coll-tile { flex-basis: 112px; height: 64px; padding: 8px 10px; }
+  .coll-grid .coll-tile .coll-name { font-size: 13.5px; }
+  .move-list .move-row { padding: 9px 10px 9px 12px; }
+  .move-list { gap: 6px; }
+  .form-bar .btn, .form-bar .btn.primary { min-height: 40px; }
+}
+@media (max-width: 700px) {
+  .coll-grid .coll-tile { flex-basis: 124px; height: 70px; }
+  .goal-status .status-pick { width: 120px; min-width: 120px; }
+  .goal-meter { padding-left: calc(28px + 120px + 8px); }
+  .goal-status { gap: 8px; }
+  .goal-meter .meter-word, .goal-meter .meter-label { font-size: 12px; }
+}
+@media (max-width: 359px) {
+  /* 320 px: no room for pill, dashes and word on one line, so the word goes back under the dashes. */
+  .goal-meter .meter--stack { flex-direction: column; align-items: flex-start; gap: 2px; }
+  .goal-meter .meter-box { width: auto; padding: 0 5px; gap: 3px; height: 18px; }
+  .goal-meter .meter-dash { width: 11px; }
+  .goal-meter .meter-word, .goal-meter .meter-label { font-size: 11px; line-height: 1.1; }
+}
+/* Compact phone, part 3 (owner, 2026-12-02): the status pill and the difficulty dashes a size smaller,
+   and the pill and the meter centred on one line. */
+@media (max-width: 700px) {
+  .status-pick, .status-pick select { min-height: 28px; height: 28px; font-size: 12px; }
+  .status-pick select { padding: 0 22px 0 24px; }
+  .status-pick::before { left: 9px; }
+  .status-pick::after { right: 8px; }
+  .goal-status .status-pick { width: 112px; min-width: 112px; }
+  .goal-status { align-items: center; min-height: 28px; }
+  .goal-meter { padding-left: calc(28px + 112px + 8px); align-self: center; display: flex; align-items: center; min-height: 28px; }
+  .goal-meter .meter-box { width: 62px; height: 16px; gap: 2px; padding: 0 5px; }
+  .goal-meter .meter-dash { width: 9px; height: 4px; }
+  .goal-meter .meter-word, .goal-meter .meter-label { font-size: 11.5px; }
+  .meter-edit .meter-box { height: 28px; }
+  .meter-edit .meter-box .meter-hit { width: 30px; height: 28px; }
+  .meter-edit .meter-dash { width: 18px; height: 5px; }
+  .meter-edit .meter-word { font-size: 13px; }
+}
+@media (max-width: 359px) {
+  .goal-status .status-pick select { padding: 0 18px 0 21px; font-size: 11.5px; }
+  .goal-status .status-pick::before { left: 7px; }
+  .goal-status .status-pick::after { right: 6px; }
+}

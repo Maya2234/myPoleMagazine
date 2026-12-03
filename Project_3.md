@@ -198,7 +198,7 @@ Nielsen improved on H1 (loading placeholders), H4 (the journal button no longer 
 
 ### Process changes made during run 1
 
-- **Agents stalled on large files.** The designer and the developer each stopped for 10 minutes (the platform's watchdog limit) while reading or writing `css/style.css` and `js/app.js`. Both were resumed with instructions to read in chunks and make small, focused edits, checking after each step. QA and the evaluator were told the same up front and to write their reports as they went; neither stalled. **For run 2:** add this "small steps, incremental report" rule to every agent's file.
+- **Agents stalled on large files.** The designer and the developer each stopped for 10 minutes (the platform's watchdog limit) while reading or writing `css/style.css` and `js/app.js`. Both were resumed with instructions to read in chunks and make small, focused edits, checking after each step. QA and the evaluator were told the same up front and to write their reports as they went; neither stalled. **For run 2:** add this "small steps, incremental report" rule to every agent's file. It was given in every agent's prompt from run 2 on, and written into all five agent files on 2026-12-02.
 - **The login page couldn't be tested while the owner was signed in.** Agents mustn't sign out, so a second copy of the app now runs on port 8124 (`mypolemagazine-signedout` in `.claude/launch.json`). Browser storage is kept per port, so that copy always shows the login screen. Added to the brief.
 - **The owner's direction is recorded in the brief**, so every agent reads the same instructions rather than relying on its own prompt.
 
@@ -228,26 +228,184 @@ Screenshots of the new login are in `runs/run-2/screens/` (`login-phone.jpg`, `l
 
 ## Iterate
 
-_Each later round: what changed and how performance moved._
+Each later round: what changed and how performance moved.
+
+### Score progression
+
+| Rubric | Baseline | Run 1 | Run 3 | Run 4 |
+|---|---|---|---|---|
+| Nielsen's 10 heuristics | 29 / 50 | 35 / 50 | 36 / 50 | **37 / 50** |
+| Norman's 7 principles | 19 / 35 | 21 / 35 | 23 / 35 | **28 / 35** |
+| Mood-board fit | n/a | 3 / 5 | 4 / 5 | 4 / 5 |
+
+Run 2 was a login rebuild directed by the owner and wasn't re-scored. Every scored run met the brief's rule: both scores held or rose, at least one rose, and nothing that worked before broke.
+
+### Run 3 (2026-11-30): one standard UI from the owner's Home frame
+
+**Input.** I designed the Home page myself in Figma ([`docs/project3/figma-models/owner/02-home.svg`](docs/project3/figma-models/owner/02-home.svg)), and the brief made that frame the style source for the whole app, overriding the mood board where they differ. It also asked for two new features: private **Warm-up** and **Conditioning** notepads, opened from a bottom tool bar that replaces the floating journal button.
+
+**What each agent produced** (all in [`docs/project3/runs/run-3/`](docs/project3/runs/run-3/)):
+
+| Step | Agent | Output | Result |
+|---|---|---|---|
+| 1 | User advocate | `1-user-needs.md` | Top priorities: notepads that open on what you saved, one tap from anywhere, with words on the buttons; one status picker and one difficulty meter everywhere; stop "level" and "difficulty" sharing words; one meaning per ×; Home on a phone keeps goals above the fold. |
+| 2 | Designer | `2-design-plan.md` | Home (desktop and a new phone layout), an app-wide component standard, and the notepads. **15 acceptance criteria**, 12 conflicts for the owner (K1–K12), 1 schema need (`public.notepads`). |
+| 3 | Developer | Code, plus `3-change-log.md` | Y2K "window" panels (ink border, hard ink shadow, lilac strip), Jersey 25 headings, one shared set of components, the bottom tool bar, and the notepads with `supabase/notepads.sql` written but not run. CACHE v151. |
+| 4 | QA developer | `4-qa-report.md`, `qa/` (67 shots) | **11 / 15 pass, 3 fail, 1 needs the real database.** 2 major bugs: the tool bar covered controls on desktop (B1), and double-tapping Save opened the Journal (B2, a regression). 3 minor bugs. |
+| 5 | Fix | Developer | B1–B4 fixed (CACHE v152). B5, a few leftover translucent shadows, was left for the owner. |
+| 6 | UX evaluator | `5-evaluation.md`, `screens/` (31 shots) | Nielsen **36 / 50**, Norman **23 / 35**, mood-board fit **4 / 5**. |
+
+**What moved.** Norman rose on signifiers (the hide-× became the word "Hide", and the tools got labels) and mapping (the 2 × 2 status grid became one ordered select). Nielsen rose by one. Conceptual model stayed at 2 / 5: the trick page still looked like my own move page, and "Current goals" was both Home and a collection tile.
+
+**My rulings on run 3's conflicts.**
+- All status pills share one lilac fill, told apart by a marker and a word.
+- A magenta heart replaces the red emoji, which was off-palette.
+- The window boxes (− □ ×) are decoration.
+- The star wordmark goes in the signed-in header, and the login page keeps the starless one.
+
+**Changes to the agents' instructions for run 3, and their effect.**
+
+| Weakness seen | Change to specified behaviour | Effect |
+|---|---|---|
+| Run 1's 66 acceptance criteria took QA a long time and buried the important failures | The designer's file limits it to **at most 5 criteria per screen**, only ones whose failure would hurt a dancer (made for run 2, kept since) | 66 criteria in run 1, 11 in run 2, 15 in run 3. QA's report got shorter, and its 3 failures were all real problems a dancer would hit. |
+| I was signed out of the real app, and QA's file said to stop if it saw the login screen | The brief gained a rule: test on the **mock app** (the real code on fake in-memory data, port 8765) and mark data-dependent checks "needs real DB" instead of failing them | QA and the evaluator could finish the run. The cost: saving after a reload couldn't be checked. |
+| Agents stalled on the 3,000-line files in run 1 | The "small steps, written as you go" rule went into every agent's prompt (and, on 2026-12-02, into every agent's file) | No agent stalled in run 4, and every report was written section by section. |
+
+### Owner changes between run 3 and run 4
+
+I used the app between runs and changed things directly, without the pipeline. The brief lists them so that run 4's agents would keep them and not count them as regressions.
+
+- **Add-goal sheet:** my moves come first, then the dictionary, in collapsible groups. The whole card taps to add, rows show only the name, and an already-added row shows a pink check circle.
+- **No hover tooltips anywhere.** I removed every `title` attribute, so icons have to explain themselves on screen. A test now enforces this.
+- **The header's ×** logs out after a confirm, and that confirm closes with an × instead of a Cancel button.
+- **Smaller changes:**
+  - journal search
+  - dictionary names saved in Title Case
+  - a lilac "Hi, …" sidebar on desktop
+  - one standard small × (`.meter-x`)
+  - notepads with up to 8 titled boxes
+  - a dismissible "Private" hint
+
+### Run 4 (2026-12-02): optimising for Norman's 7 principles
+
+**Input.** I asked for a run judged mainly on Norman's principles, because Norman had moved least (19 → 23), while Nielsen still mustn't drop. The brief's "Owner direction for run 4" gave the agents run 3's Norman findings as their starting list:
+- conceptual model (my move vs the dictionary's trick; Home vs a collection)
+- affordances (which meters you can tap)
+- discoverability (a long-press to change a move's dictionary link)
+- feedback (silent saves)
+- constraints (a difficulty the dancer never chose)
+
+**What each agent produced** (all in [`docs/project3/runs/run-4/`](docs/project3/runs/run-4/)):
+
+| Step | Agent | Output | Result |
+|---|---|---|---|
+| 1 | User advocate | `1-user-needs.md` | Walked seven tasks at 375 px and 1280 px. Top priorities: make the trick page clearly "the dictionary"; one "Current goals", and it's Home; a quiet "Saved"; make the editable meter look editable; show the dictionary link in words. |
+| 2 | Designer | `2-design-plan.md` | **22 acceptance criteria** over Add move, the move page, the trick page, Current goals and app-wide. 8 conflicts for the owner (K1–K8), no new schema, colours, fonts or graphics. |
+| 3 | Owner | Rulings in the brief | K1 **no** ice-blue strip for the dictionary (labels and layout do the work instead); K2 the three small × told apart by placement only; K3 Home keeps my frame's bottom tool bar on desktop; K4 **yes** to an outline and shadow on the tappable meter. |
+| 4 | Developer | Code, plus `3-change-log.md` | All built (CACHE v176). `npm run check` 47/47. |
+| 5 | QA developer | `4-qa-report.md`, `qa/` (21 shots) | **21 / 22 pass** on the mock app; the last one (CG-4) can only be judged on the real database. 1 minor bug (B1, a screen reader read "Logged by N dancers" twice), fixed by the orchestrator (CACHE v177). No regressions. |
+| 6 | UX evaluator | `5-evaluation.md`, `screens/` (46 shots) | Nielsen **37 / 50**, Norman **28 / 35**, mood-board fit **4 / 5**. |
+
+**What was built, by principle.**
+- **Conceptual model (2 → 4).**
+  - Pages are labelled "MY MOVE", "{USERNAME}'S MOVE" or "DICTIONARY ENTRY".
+  - The trick page leads with community facts and a "Your move" card, and renaming and deleting a trick sit in their own section, which warns "Changes here are seen by every dancer".
+  - "Current goals" appears only as Home's list: its tile on My moves is gone, and Add move has an "Add to Current goals on Home" tick box instead.
+- **Affordances (3 → 4).** The tappable difficulty meter has an ink outline, a 2 px hard shadow and five 44 × 44 targets, and reads "Tap to rate" when empty. Read-only meters stay flat.
+- **Discoverability (3 → 4).** The book icon and its long-press became the line "In the dictionary as X · Change". The lone pencil became an "Edit move" button.
+- **Feedback (3 → 4).** Status and difficulty changes show "Saving…", then "✓ Saved", or "! Not saved. Try again.", inline and announced to screen readers, with no toast (my rule).
+- **Constraints (4 → 4).** Adding a dictionary trick as a goal, or "+ Save to my moves", now saves no rating instead of Challenging. The mock app can't show this, so it wasn't scored. On the real database it needs `supabase/difficulty-optional.sql` run.
+- **Signifiers (3 → 3).** The icons became words, but the status "Hide" is a bare × again (my ruling K2), which reads as clear or delete. The evaluator says Norman would be 29 without it.
+
+**What still needs work (findings for run 5).**
+1. Add move is still long.
+2. Hiding the status or the photo box is a bare × with no undo.
+3. My username breaks mid-word on My profile.
+4. On desktop Home the tool bar is below the fold (my ruling K3 keeps it there, so it needs to fit instead).
+5. On a phone, My profile pages end in an empty band of about 80 px.
+
+**Limits of this run.** I was signed out of the real app, so every check used the mock app: the real code running on fake in-memory data. Three things are still unverified on my real data:
+- whether changes are still there after a reload
+- new moves showing up on Home
+- the no-rating goal
+
+The user advocate and the evaluator also disagree on whether Add move puts the cursor in Name, which is the first thing to check in run 5.
+
+**What the agents caught.** The evaluator, scoring before reading the plan, marked down a choice I made myself (the bare ×), which shows that the independent score covers the owner's decisions too, not only the agents'. My rulings also changed the plan before it was built (the ice strip and Home's tool column), which is the "human in the loop" step the pipeline was designed to allow.
+
+**Changes to the agents' instructions for run 4, and their effect.**
+
+| Weakness seen | Change to specified behaviour | Effect |
+|---|---|---|
+| Norman moved only 19 → 21 → 23 over three runs; conceptual model stayed at 2 / 5 throughout | The brief's run 4 direction made **Norman the primary criterion** and gave every agent run 3's Norman findings as its starting list | Norman **+5**, the biggest jump of any run; conceptual model **2 → 4**. Nielsen still rose by 1. |
+| My changes between runs (no tooltips, the logout ×, …) risked being "fixed" back by the designer or scored as regressions | Every agent's file now says the owner's latest direction and rulings in the brief override its defaults, and an owner decision is never a defect to fix | Nothing I changed was undone. The evaluator still scored what it saw, so my bare × cost a point, but it wasn't called a regression. |
+| In run 3 the designer resolved some conflicts itself and the developer built them before I saw them | **A new step between design and build:** the designer lists conflicts (K1–K8) with a recommendation ("flag, don't decide", now in its file), I rule on them, and the rulings go into the brief, which the developer and QA read | I overruled 2 of the 4 biggest conflicts before any code was written, and QA judged the build against my rulings, not the original plan. |
+| QA's minor bugs waited for a whole new run | The orchestrator fixes minor QA bugs before the evaluator scores, and logs the fix in the change log | B1 was fixed in minutes, and the evaluator scored the corrected build. |
+
+### Why I stopped after run 4
+
+I'm satisfied with where the system has got to:
+- **Both scores rose every run:** Nielsen 29 → 35 → 36 → 37 / 50 and Norman 19 → 21 → 23 → 28 / 35. Every principle that was weakest in the baseline is now at 4 or 5 / 5, except signifiers, which is held at 3 by my own ruling.
+- **The process stopped producing regressions.** Run 3 had one; run 4 had none, and QA passed 21 of 22 criteria, with the last one needing real data rather than a fix.
+- **What's left is small or outside the pipeline:**
+  - The run 5 findings are mostly severity 1–2 polish.
+  - The real-data checks need me to sign in and run two SQL files.
+  - Class sign-ups and instructor lesson plans (the README's "Future Changes") are new features, not a redesign.
+
+**One change after run 4, made directly and not scored.** I found the phone layout "chunky, squished, and unnatural" next to desktop, so the phone styles (700 px and below) were scaled to desktop's proportions. The header, tool bar, buttons, status pills and difficulty meters are smaller; goal rows are two slim lines; and all four goals now fit on the first screen, where two did before. Desktop is unchanged. It was checked at 375 and 320 px in light and dark mode, with all 47 tests passing. The run 4 screenshots below are from before this change. Most tap targets are now 28–36 px, under the 44 px guideline, so a run 5 evaluation would likely mark accessibility down.
+
+### What a run cost
+
+I only measured run 4, from the agents' own usage reports:
+
+| Agent | Tokens | Time |
+|---|---|---|
+| User advocate | 131k | 6 min |
+| Designer | 191k | 9 min |
+| Developer | 251k | 18 min |
+| QA developer | 183k | 12 min |
+| UX evaluator | 208k | 12 min |
+| **Total** | **≈ 964k** | **≈ 58 min** |
+
+On top of that came the orchestrator's own work (briefing, hand-offs, the B1 fix) and about five minutes of my time to rule on the conflicts. Runs 1 and 3 were the same five agents on bigger scopes (run 1 had 66 criteria), so they probably cost at least as much, but I didn't record them. The developer is the most expensive agent because it reads and edits the biggest files.
+
+### Before and after (phone, 375 × 812)
+
+The original app ([`docs/project3/original/`](docs/project3/original/)) next to run 4 ([`docs/project3/runs/run-4/screens/`](docs/project3/runs/run-4/screens/)), on the same screens and viewport the evaluator scores.
+
+| Screen | Original | Run 4 |
+|---|---|---|
+| Home / Current goals | ![](docs/project3/original/phone-01-home.jpg) | ![](docs/project3/runs/run-4/screens/phone-01-home.jpg) |
+| Add move | ![](docs/project3/original/phone-07-add-move-top.jpg) | ![](docs/project3/runs/run-4/screens/phone-07-add-move-top.jpg) |
+| Move page | ![](docs/project3/original/phone-05-move-page-top.jpg) | ![](docs/project3/runs/run-4/screens/phone-05-move-page-top.jpg) |
+| Trick page (dictionary) | ![](docs/project3/original/phone-11-trick-page-top.jpg) | ![](docs/project3/runs/run-4/screens/phone-11-trick-page-top.jpg) |
+
+Desktop: [original Home](docs/project3/original/desktop-01-home.jpg) · [run 4 Home at 1440](docs/project3/runs/run-4/screens/extra-desktop-1440-home.jpg).
 
 ## Summative evaluation
 
 An external reviewer might criticise the following. Each point is followed by how I would respond.
 
 1. **"These aren't really different agents. They are the same model with different prompts."**
-   That's true, and it's the point. Each agent's value comes from a narrower context and a different success criterion, not from a different brain. The evidence belongs in the iteration log: every bug QA catches that the developer reported as done, and every design choice the evaluator marks down that the designer was confident about, is something a single agent would have had to catch on its own. In run 1, QA failed 4 of the 66 criteria the developer reported as built and logged 14 bugs, and the independent evaluator marked down 2 design choices the designer had specified. _(Update after later runs.)_
+   That's true, and it's the point. Each agent's value comes from a narrower context and a different success criterion, not from a different brain. The evidence belongs in the iteration log: every bug QA catches that the developer reported as done, and every design choice the evaluator marks down that the designer was confident about, is something a single agent would have had to catch on its own. In run 1, QA failed 4 of the 66 criteria the developer reported as built and logged 14 bugs, and the independent evaluator marked down 2 design choices the designer had specified. In run 3, QA failed 3 of 15 criteria and caught a regression the developer hadn't seen (double-tapping Save opened the Journal). In run 4, the evaluator marked down a choice I had made myself (the bare ×), so the independent score checks the owner as well as the agents.
 
 2. **"AI agents grading AI work is circular."**
-   The evaluator scores against two fixed, published rubrics (Nielsen's heuristics and Norman's principles, the same ones used on the original app), works from screenshots rather than the agents' own claims, and never sees the designer's reasoning. I also check the scores myself, and the before/after screenshots are included so a reader can judge directly.
+   The evaluator scores against two fixed, published rubrics (Nielsen's heuristics and Norman's principles, the same ones used on the original app), works from screenshots rather than the agents' own claims, and never sees the designer's reasoning. I also check the scores myself, and the before/after screenshots (under Iterate, "Before and after") let a reader judge directly.
 
 3. **"Aesthetic quality is subjective, and the mood board is just one person's taste."**
    The mood board is the brief for this product. I'm the target user and the owner of the app, so matching it is the correct goal. Usability is measured separately from aesthetics, on the heuristic scale, so a pretty but harder-to-use screen still scores worse.
 
 4. **"A multi-agent pipeline is overkill. It costs more and moves slower than one agent."**
-   For a one-line change, yes. For a redesign across many screens with competing goals, the overhead buys plans and reports I can evaluate and refine. Without them there would be nothing to iterate on except the final code. I report the number of runs and roughly what each cost, so the trade-off is visible.
+   For a one-line change, yes. For a redesign across many screens with competing goals, the overhead buys plans and reports I can evaluate and refine. Without them there would be nothing to iterate on except the final code. I report the number of runs and what run 4 cost (about 964k tokens and an hour of agent time; see "What a run cost"), so the trade-off is visible. That cost bought a +5 on Norman with no regressions, plus a written plan, change log, QA report and score I could act on.
 
 5. **"No real users tested it."**
    That's a real limitation. The user advocate agent and my own testing as a dancer stand in for user testing. A proper next step would be a short task-based test with dancers from my studio, using the same tasks as the user advocate's walkthroughs.
 
 6. **"Agents can break working features while restyling."**
    The QA developer runs the existing test suite (`npm run check`) on every iteration and re-tests flows outside the screens that changed. Regressions are logged in the iteration section rather than hidden.
+
+7. **"Run 4 was only tested on fake data."**
+   That's fair. I was signed out of the real app, and the agents are never allowed to sign in, so QA and the evaluator used the mock app: the real code running on an in-memory fake database. It tests every screen and interaction, but not saving after a reload, or what the real database stores. QA marked those checks "needs real DB" instead of passing them, and the write-up lists them. The fix is cheap: I sign in and re-run QA's real-data checks.
+
+8. **"The owner overrode the agents, so the scores reflect your taste, not the system's."**
+   Partly true, and visible on purpose. I ruled on the designer's conflicts before the build, and one of my rulings (the bare ×) cost a Norman point, which the evaluator recorded instead of hiding. The pipeline is meant to keep a human in charge of the product: the agents' job is to make the trade-offs explicit and measured, and the scores show what each of my choices costs.

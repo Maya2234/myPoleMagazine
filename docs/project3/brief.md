@@ -91,6 +91,35 @@ The owner designed the Home page in Figma: **`docs/project3/figma-models/owner/0
 
 **Scope for this run:** Home (full), the app-wide component standard (every screen picks up the shared components and tokens), and the two notepads. Other screens are restyled through shared components only, not redesigned.
 
+## Owner direction for run 4 (2026-12-02): optimise for Norman's 7 principles
+
+**Run 4 is judged mainly on Norman's 7 principles** (discoverability, affordances, signifiers, mapping, feedback, constraints, conceptual model). Run 3 scored **23 / 35**. Nielsen is still scored and must not drop, but the design work goes where Norman is weakest. The starting list is **"Findings for run 4"** at the end of `runs/run-3/5-evaluation.md`; the Norman items there, in order:
+
+1. **Conceptual model (2 / 5).** The trick page (dictionary) still looks like the move page (mine), and "Current goals" is both Home and a collection tile on My moves. A dancer must be able to tell "my move" from "the dictionary's trick", and Home from a collection, at a glance.
+2. **Affordances.** The difficulty meter is read-only in some places and tappable in others but looks the same; the editable one needs a visible cue and bigger hit areas.
+3. **Discoverability and signifiers.** Changing a move's dictionary link needs a long-press or right-click; make it a visible control. The book, ↗ and pencil icons need words or clearer meaning.
+4. **Feedback.** Status and difficulty changes save silently. Toasts stay banned for these, so use a quiet inline cue (for example a "Saved" tick on the pill).
+5. **Discoverability on desktop.** The tool bar must be reachable without scrolling.
+6. **Constraints.** Adding a dictionary trick as a goal must not save a difficulty the dancer never chose.
+
+**Owner changes since run 3 (already built; keep them, and do not count them as regressions):**
+- **No hover tooltips anywhere.** Every `title` attribute was removed on purpose. An icon's meaning must come from a visible word, a clearer icon, or its placement, never a tooltip. Accessible names stay as `aria-label`.
+- The header strip's **× logs out** after a confirm. That confirm has a sheet-head × instead of a Cancel button (Cancel stays in other confirms). The − and □ boxes are still decoration.
+- **Add-to-goals sheet:** my moves first, then the dictionary, in collapsible groups; the whole card taps to add; rows show **only the name**; an already-added row shows a **pink check circle** (soft lilac fill, deep-magenta outline and check). The dictionary list's "already in my moves" mark is the same pink check circle.
+- **Journal has a search box** above past entries (matches text and dates).
+- **Dictionary names are saved in Title Case** ("fireman spin" → "Fireman Spin").
+- Desktop shell: a lilac "Hi, …" sidebar on every page except My profile / account; on non-Home pages the tool bar is a sticky vertical column on the right.
+- `.meter-x` is the standard small × (difficulty, status, empty photo box). Required fields use the chunky asterisk. Notepads hold up to 8 titled boxes. "Private: only you can see this" is a dismissible hint chip.
+
+**Owner rulings on the run 4 plan's conflicts (2026-12-02).** These override `runs/run-4/2-design-plan.md` where they differ:
+- **K1: no ice strip.** Dictionary pages keep the standard **lilac** strip. Tell a trick from a move with the "DICTIONARY ENTRY" / "MY MOVE" labels, the layout and the worded actions only. Do not add `--dict-tint`.
+- **K2: placement only.** The three small × stay bare `.meter-x`; their meaning comes from where each sits, as the plan says.
+- **K3: keep Home's bottom bar.** On desktop, Home keeps the Figma frame's bottom tool bar; the right-hand tool column stays on the other pages (as today). Do not move Home's tools into the column.
+- **K4: yes.** The tappable meter gets the ink outline and the 2 px hard shadow; read-only meters stay flat.
+- K5–K7 go ahead as planned (Current goals shown only as Home's list; inline save failures for status and difficulty; the book icon and its long-press go). K8: the owner still has to run `supabase/difficulty-optional.sql` for "no rating" to save on the real database.
+
+**Scope:** the Norman findings above, on the screens they name (Home, My moves, move page, trick page, Add move, the add-to-goals sheet, desktop tool bar). Use the existing shared components; no new colours or fonts. **Needs schema** rules are unchanged.
+
 ## Testing on the real app
 
 **Run 3 note:** if the real app at `http://localhost:8123` shows the login page (the owner is signed out), test on the **mock app at `http://localhost:8765`** instead. It is the real code with an in-memory fake database (fake data, no account, nothing to sign in to; data resets on a full page reload, so navigate with links rather than reloading mid-test). Say in your report which one you used.
