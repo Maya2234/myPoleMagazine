@@ -6,7 +6,7 @@ I will use a multi-agent system to redesign the UIs of myPoleMagazine. For this 
 
 ### The problem
 
-myPoleMagazine allows pole dancers to record the moves they learn: entries, exits, combos, notes, difficulty, status, collections, etc. The app currently functions, but is has a plain, boring, and unengaging UI. Some actions are not intuitive, and dont feel smooth and natural. Some flows take more steps than they should, related controls look different on different screens, and the look doesn't follow one visual direction.
+myPoleMagazine allows pole dancers to record the moves they learn: entries, exits, combos, notes, difficulty, status, collections, etc. The app currently functions, but it has a plain, boring, and unengaging UI. Some actions are not intuitive, and dont feel smooth and natural. Some flows take more steps than they should, related controls look different on different screens, and the look doesn't follow one visual direction.
 
 The goal is an app that:
 
