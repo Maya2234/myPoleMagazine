@@ -1,12 +1,12 @@
 # Project 3: A multi-agent UI redesign of myPoleMagazine
 
-I will use a multi-agent system to redesign the UIs of myPoleMagazine. For this project, I will create multiple agents to improve the app's UI for usability and aesthetics, with a focus on the Add move flow.
+I will use a multi-agent system to redesign the UIs of myPoleMagazine. For this project, I will create multiple agents to improve the app's UI for usability and aesthetics.
 
 ## Design
 
 ### The problem
 
-myPoleMagazine helps pole dancers record the moves they learn: entries, exits, combos, notes, difficulty, status, collections and a journal. The app works, but it grew screen by screen, so it feels uneven. Some flows take more steps than they should, related controls look different on different screens, and the look doesn't follow one visual direction.
+myPoleMagazine allows pole dancers to record the moves they learn: entries, exits, combos, notes, difficulty, status, collections, etc. The app currently functions, but is has a plain, boring, and unengaging UI. Some actions are not intuitive, and dont feel smooth and natural. Some flows take more steps than they should, related controls look different on different screens, and the look doesn't follow one visual direction.
 
 The goal is an app that:
 
@@ -32,7 +32,7 @@ The cost of this approach is more coordination and more tokens. It's discussed u
 
 | Agent | File | Responsibility | Reads | Writes | Can edit code? |
 |---|---|---|---|---|---|
-| 1. **User advocate** | [`user-advocate.md`](.claude/agents/user-advocate.md) | Speaks for the pole dancer. Writes personas from the user stories, a "complete documentation" checklist (must / should / could), and 5-7 real tasks, then walks through them on the live app, counting taps and noting friction. | Brief, README user stories, baseline, last run's findings | `1-user-needs.md` | No |
+| 1. **User advocate** | [`user-advocate.md`](.claude/agents/user-advocate.md) | Speaks for the app user. Writes personas from the user stories, a "complete documentation" checklist (must / should / could), and 5-7 real tasks, then walks through them on the live app, counting taps and noting friction. | Brief, README user stories, baseline, last run's findings | `1-user-needs.md` | No |
 | 2. **Designer** | [`designer.md`](.claude/agents/designer.md) | Turns the mood board into a concrete visual language (hex values, type, radius, spacing as CSS variables) and writes screen-by-screen plans, Add move first, each ending in numbered, testable acceptance criteria. | Brief, mood board images, user needs, baseline, last run's QA and evaluation, current CSS | `2-design-plan.md` | No |
 | 3. **Developer** | [`developer.md`](.claude/agents/developer.md) | Builds the plan in `js/app.js` and `css/style.css` while keeping every existing behaviour. Runs `npm run check`, bumps the shell cache, and checks the result in the browser. | Brief, design plan, last QA report, code | Code, plus `3-change-log.md` | **Yes** (the only one) |
 | 4. **QA developer** | [`qa-developer.md`](.claude/agents/qa-developer.md) | Independently tests every acceptance criterion, a fixed regression list and edge cases (long names, 320 px, dark mode, console errors, keyboard focus) on the live app. Reports bugs; never fixes them. | Brief, design plan, change log (as claims to check) | `4-qa-report.md`, failure screenshots | No |
